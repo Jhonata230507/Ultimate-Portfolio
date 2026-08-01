@@ -1,26 +1,286 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------
+   Design tokens.
+   The palette is pulled out of the hero photograph: near-black room,
+   warm desk-lamp amber, cold monitor cyan, and the green LED of the
+   clock radio as a rare third accent.
+------------------------------------------------------------------- */
+@theme {
+  --color-ink-900: #050508;
+  --color-ink-800: #0a0a0f;
+  --color-ink-700: #101018;
+  --color-ink-600: #16161f;
+  --color-ink-500: #1e1e2a;
+
+  --color-haze-500: #6b6b7d;
+  --color-haze-300: #9a9aad;
+  --color-haze-100: #e6e6ef;
+
+  --color-neon-cyan: #00e5ff;
+  --color-neon-amber: #ff9f1c;
+  --color-neon-lime: #4ade80;
+
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+  --header-h: 4.5rem;
+
+  /* Aspect ratio of the hero photograph (1536 x 1024). The screen overlay
+     is positioned as a % of a box with this ratio, which is what keeps it
+     welded to the monitor at every viewport size. */
+  --hero-ar: 1.5;
+
+  /* Bounding box of the monitor's black screen, as a % of the photo.
+     Measured off the source file, not eyeballed. */
+  --screen-x: 36.849%;
+  --screen-y: 30.176%;
+  --screen-w: 26.628%;
+  --screen-h: 29.687%;
+
+  /* The screen isn't a rectangle — the monitor is turned a few degrees, so
+     it photographs as a keystone. These are its four corners as a % of the
+     bounding box above, clockwise from top-left. */
+  --screen-clip: polygon(3.67% 11.51%, 100% 0%, 95.35% 100%, 0% 91.12%);
+
+  /* Centroid of that keystone, expressed as a % of the whole photograph. This
+     is the point the hero zoom flies into, so it has to be the visual centre
+     of the lit screen rather than the centre of its bounding box. */
+  --screen-cx: 50.1%;
+  --screen-cy: 45.2%;
+  /* Unitless twins of the above, for the arithmetic below. */
+  --screen-cx-n: 0.501;
+  --screen-cy-n: 0.452;
+
+  /* Width of the photo box on the pinned stage.
+     The box hangs off its screen centroid rather than its own centre, so
+     "big enough to cover" isn't just 100% / 100svh: the centroid splits the
+     box unevenly and the *shorter* side of that split is what has to reach
+     the edge of the viewport. So each axis needs 50% divided by the smaller
+     of (centroid, 1 - centroid), and these are that reciprocal, precomputed
+     with a little margin — multiplication only, no division by a variable. */
+  --hero-cover-kx: 2.01; /* 1 / 0.499 */
+  --hero-cover-ky: 2.24; /* 1 / 0.452 */
+  --hero-cover-w: max(
+    calc(50% * var(--hero-cover-kx)),
+    calc(50svh * var(--hero-cover-ky) * var(--hero-ar))
+  );
+
+  /* Scroll distance the pinned stage spends closing on the monitor, and how
+     far it scales in that distance. The scale lives here rather than in TS
+     because it has to change with the breakpoint; hero.tsx reads it back. */
+  --hero-runway: 70svh;
+  --hero-dive-scale: 2.4;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+/* ------------------------------------------------------------------
+   The portrait hero.
 
-@media (prefers-color-scheme: dark) {
+   Below the breakpoint the photograph is a different frame — 941x1672
+   rather than 1536x1024 — so every number measured off the desktop file is
+   wrong for it and has to be re-measured. These came off Mobile.png the same
+   way the originals did: fit a line to each of the screen's four edges and
+   intersect them, which survives the lamp gradient across the glass and
+   recovers the keystone at the same time. The quad sits a pixel or two inside
+   the true edge, deliberately — nothing should ever spill onto the bezel.
+
+   The zoom is shorter here (1.9x, not 2.4x) because this frame already starts
+   much closer: the monitor is 39% of the photo's width instead of 27%.
+------------------------------------------------------------------- */
+@media (max-width: 767px) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --hero-ar: 0.5628;
+
+    --screen-x: 30.208%;
+    --screen-y: 42.179%;
+    --screen-w: 38.953%;
+    --screen-h: 17.13%;
+    --screen-clip: polygon(6.23% 7.83%, 100% 0%, 94.28% 100%, 0% 89.19%);
+
+    --screen-cx: 49.734%;
+    --screen-cy: 50.616%;
+    --screen-cx-n: 0.4973;
+    --screen-cy-n: 0.5062;
+
+    --hero-cover-kx: 2.02; /* 1 / 0.4973 */
+    --hero-cover-ky: 2.05; /* 1 / 0.4938 */
+
+    --hero-dive-scale: 1.9;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-ink-900);
+  color: var(--color-haze-100);
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-neon-cyan) 30%, transparent);
+  color: #fff;
+}
+
+/* Anchor jumps must clear the fixed header. */
+[id] {
+  scroll-margin-top: calc(var(--header-h) + 2rem);
+}
+
+/* Lenis owns the scroll; native smooth-scroll would fight it. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------------
+   Utilities
+------------------------------------------------------------------- */
+
+/* Frosted glass — the fixed header and the mobile drawer. */
+@utility glass {
+  background-color: color-mix(in oklab, var(--color-ink-800) 60%, transparent);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.06),
+    0 8px 32px -8px rgb(0 0 0 / 0.6);
+}
+
+/* Neon text. Budget: one or two words per screenful. */
+@utility text-neon {
+  color: var(--color-neon-cyan);
+  text-shadow:
+    0 0 6px color-mix(in oklab, var(--color-neon-cyan) 55%, transparent),
+    0 0 24px color-mix(in oklab, var(--color-neon-cyan) 35%, transparent);
+}
+
+@utility text-neon-amber {
+  color: var(--color-neon-amber);
+  text-shadow:
+    0 0 6px color-mix(in oklab, var(--color-neon-amber) 55%, transparent),
+    0 0 24px color-mix(in oklab, var(--color-neon-amber) 30%, transparent);
+}
+
+/* Primary CTA — outlined, lights up on hover. */
+@utility btn-neon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklab, var(--color-neon-cyan) 45%, transparent);
+  padding: 0.8125rem 1.625rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--color-neon-cyan);
+  background: color-mix(in oklab, var(--color-neon-cyan) 8%, transparent);
+  box-shadow: 0 0 20px -8px color-mix(in oklab, var(--color-neon-cyan) 70%, transparent);
+  transition:
+    box-shadow 450ms var(--ease-out-expo),
+    border-color 450ms var(--ease-out-expo),
+    background-color 450ms var(--ease-out-expo),
+    color 450ms var(--ease-out-expo);
+
+  &:hover {
+    border-color: color-mix(in oklab, var(--color-neon-cyan) 90%, transparent);
+    background: color-mix(in oklab, var(--color-neon-cyan) 16%, transparent);
+    color: #d9fbff;
+    box-shadow:
+      inset 0 0 12px -6px color-mix(in oklab, var(--color-neon-cyan) 80%, transparent),
+      0 0 26px -4px color-mix(in oklab, var(--color-neon-cyan) 75%, transparent),
+      0 0 68px -20px color-mix(in oklab, var(--color-neon-cyan) 65%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-neon-cyan);
+    outline-offset: 3px;
+  }
+}
+
+/* Secondary CTA — quiet, no glow. Keeps the neon budget low. */
+@utility btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  padding: 0.8125rem 1.625rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-haze-300);
+  transition:
+    color 350ms var(--ease-out-expo),
+    border-color 350ms var(--ease-out-expo),
+    background-color 350ms var(--ease-out-expo);
+
+  &:hover {
+    color: var(--color-haze-100);
+    border-color: rgb(255 255 255 / 0.28);
+    background: rgb(255 255 255 / 0.04);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-haze-300);
+    outline-offset: 3px;
+  }
+}
+
+/* Small uppercase mono label above section titles. */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-haze-500);
+}
+
+/* ------------------------------------------------------------------
+   Keyframes
+------------------------------------------------------------------- */
+@keyframes flicker {
+  0%, 100% { opacity: 0.5; }
+  45% { opacity: 0.42; }
+  50% { opacity: 0.62; }
+  55% { opacity: 0.44; }
+}
+
+@keyframes caret {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes scroll-hint {
+  0% { transform: translateY(-60%); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: translateY(160%); opacity: 0; }
+}
+
+/* ------------------------------------------------------------------
+   Accessibility
+------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
