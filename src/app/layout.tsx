@@ -46,7 +46,15 @@ export default function RootLayout({
       className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full">
+      {/* Browser extensions commonly stamp classes and attributes onto <body>
+          before React hydrates — dark-mode and screen-dimming ones especially.
+          The markup we render matches; the DOM is edited underneath it. This
+          only silences mismatches on the element itself, not its subtree, so
+          real hydration bugs inside the app still surface.
+
+          It has to be repeated here: `suppressHydrationWarning` applies to a
+          single element and does not inherit from <html>. */}
+      <body className="min-h-full" suppressHydrationWarning>
         <SmoothScroll>
           <a
             href="#main"

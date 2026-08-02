@@ -11,6 +11,7 @@ import { useEffect, useRef } from "react";
 
 import { ScreenReel, type Clip } from "@/components/screen-reel";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { site } from "@/lib/site";
 
 /**
  * Drop files into /public/reel and list them here — the monitor cycles through
@@ -257,8 +258,11 @@ calc(50% - ${o} * 55vw) calc(50% - ${o} * 55vh))`;
                   <p className="eyebrow text-[0.5rem] text-neon-lime/70 md:text-[0.6875rem]">
                     01 — About
                   </p>
-                  <p className="max-w-[26ch] text-base leading-snug font-medium text-haze-100 text-balance md:text-2xl">
-                    A decade of taste built in front of a screen like this one.
+                  <p className="text-base leading-tight font-medium text-haze-100 md:text-3xl">
+                    {site.name}
+                  </p>
+                  <p className="font-mono text-[0.5rem] tracking-[0.24em] text-neon-cyan/80 uppercase md:text-xs">
+                    Product Designer
                   </p>
                 </div>
               </motion.div>
