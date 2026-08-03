@@ -4,6 +4,7 @@ import {
   motion,
   useMotionTemplate,
   useMotionValue,
+  useSpring,
   useTransform,
   type MotionStyle,
 } from "motion/react";
@@ -11,6 +12,7 @@ import { useEffect, useRef } from "react";
 
 import { ScreenReel, type Clip } from "@/components/screen-reel";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useTravelProgress } from "@/hooks/use-travel-progress";
 import { site } from "@/lib/site";
 
 /**
@@ -51,7 +53,27 @@ export function Hero() {
      live can't go stale: `-top / height` is the ratio by definition, whatever
      the section currently measures.
   ------------------------------------------------------------------- */
-  const progress = useMotionValue(0);
+  /* ------------------------------------------------------------------
+     Raw scroll position is a step function: it arrives one event at a time,
+     and on a phone those samples are coarse and irregular — during momentum
+     scrolling the browser batches them, and rAF is throttled alongside. Driving
+     the zoom straight off that reproduces every gap in the sampling as a
+     stutter.
+
+     So the visuals run off a spring instead. It chases the scroll rather than
+     being welded to it, filling the gaps between samples with continuous
+     motion. Stiff enough to feel locked to the finger on a desktop, loose
+     enough to smooth over a phone's sampling. Lenis already does this for the
+     page's own scrolling, but only for the wheel — `syncTouch` is off, so on
+     touch this is the only smoothing there is.
+  ------------------------------------------------------------------- */
+  const travel = useTravelProgress(sectionRef, { enabled: dive });
+  const progress = useSpring(travel, {
+    stiffness: 260,
+    damping: 40,
+    restDelta: 0.0004,
+  });
+
   /* Read back from CSS rather than declared here, because it differs by
      breakpoint — the portrait frame starts closer to the monitor and so needs
      less travel. Sampled on resize only; `getComputedStyle` is far too
@@ -60,17 +82,7 @@ export function Hero() {
 
   useEffect(() => {
     const el = sectionRef.current;
-    if (!el || !dive) {
-      progress.set(0);
-      return;
-    }
-
-    let frame = 0;
-    const read = () => {
-      frame = 0;
-      const { top, height } = el.getBoundingClientRect();
-      progress.set(Math.min(1, Math.max(0, -top / (height || 1))));
-    };
+    if (!el || !dive) return;
 
     const readScale = () => {
       const v = parseFloat(
@@ -79,25 +91,10 @@ export function Hero() {
       if (v > 1) diveScale.set(v);
     };
 
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(read);
-    };
-    const onResize = () => {
-      readScale();
-      onScroll();
-    };
-
     readScale();
-    read();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize);
-
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [dive, progress, diveScale]);
+    window.addEventListener("resize", readScale);
+    return () => window.removeEventListener("resize", readScale);
+  }, [dive, diveScale]);
 
   const scale = useTransform<number, number>(
     [progress, diveScale],
@@ -152,10 +149,15 @@ calc(50% + ${o} * 55vw) calc(50% + ${o} * 55vh), \
 calc(50% + ${o} * 55vw) calc(50% - ${o} * 55vh), \
 calc(50% - ${o} * 55vw) calc(50% - ${o} * 55vh))`;
   /* A belt-and-braces teardown. The stage is a full-viewport fixed layer, so
-     if it ever fails to reach zero opacity it hides the entire site behind it.
-     Taking it out of rendering entirely once it's spent means the worst a
-     mistimed fade can cost is a visual glitch, not the rest of the page. */
-  const stageVisibility = useTransform(progress, (p) =>
+     if it ever fails to open all the way it hides the entire site behind it.
+     Taking it out of rendering once it's spent means the worst a mistimed
+     reveal can cost is a visual glitch, not the rest of the page.
+
+     Deliberately off the raw travel and not the spring: a spring approaches
+     its target asymptotically and settles only within `restDelta`, so a
+     threshold this close to 1 is not guaranteed to be crossed. The raw value
+     is clamped and reaches exactly 1. */
+  const stageVisibility = useTransform(travel, (p: number) =>
     p >= 0.999 ? "hidden" : "visible",
   );
 

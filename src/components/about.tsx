@@ -1,3 +1,4 @@
+import { GUTTER } from "@/lib/layout";
 import { site } from "@/lib/site";
 
 const focus = [
@@ -47,9 +48,12 @@ export function AboutSection() {
   return (
     <section
       id="about"
-      className="relative min-h-[100svh] w-full bg-ink-900 px-6 py-24 sm:px-8 sm:py-28"
+      /* `GUTTER` is shared with Work — same measure, same side padding. The two
+         sat on different columns before and it read as a wobble between
+         sections. */
+      className={`relative min-h-[100svh] bg-ink-900 py-24 sm:py-28 ${GUTTER}`}
     >
-      <div className="mx-auto flex min-h-[calc(100svh-12rem)] max-w-6xl flex-col justify-center gap-12 sm:gap-14">
+      <div className="flex min-h-[calc(100svh-12rem)] flex-col justify-center gap-12 sm:gap-14">
         <header>
           <p className="eyebrow mb-6">01 — About</p>
 

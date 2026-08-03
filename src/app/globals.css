@@ -76,6 +76,9 @@
      because it has to change with the breakpoint; hero.tsx reads it back. */
   --hero-runway: 70svh;
   --hero-dive-scale: 2.4;
+
+  /* Scroll spent on each handover in the work stack. */
+  --work-step: 82svh;
 }
 
 /* ------------------------------------------------------------------
@@ -111,6 +114,14 @@
     --hero-cover-ky: 2.05; /* 1 / 0.4938 */
 
     --hero-dive-scale: 1.9;
+
+    /* Shorter runways on a phone. A viewport height is a much smaller
+       absolute distance here, but a thumb covers it in one swipe rather than
+       the several turns of a wheel it takes on a desktop — so the same figure
+       in `svh` reads as far more scrolling than it does on a laptop. Both
+       effects are geared down to land in roughly one deliberate swipe. */
+    --hero-runway: 46svh;
+    --work-step: 54svh;
   }
 }
 
@@ -258,6 +269,23 @@ html.lenis body {
   45% { opacity: 0.42; }
   50% { opacity: 0.62; }
   55% { opacity: 0.44; }
+}
+
+/* The light spilling off the monitor. A plain class rather than a Tailwind
+   utility so the breakpoint rule below can switch it off — an animation set
+   inline can't be reached by a media query. */
+.screen-flicker {
+  animation: flicker 6s ease-in-out infinite;
+}
+
+@media (max-width: 767px) {
+  /* This is a blurred layer sitting behind a subtree that is being scaled on
+     every frame. Animating its opacity as well makes it the most expensive
+     thing in the hero on a phone, and it is also the least visible — the glow
+     reads the same held still. */
+  .screen-flicker {
+    animation: none;
+  }
 }
 
 @keyframes caret {

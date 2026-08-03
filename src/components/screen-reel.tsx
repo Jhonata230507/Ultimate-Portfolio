@@ -46,11 +46,12 @@ export function ScreenReel({
         height: "var(--screen-h)",
       }}
     >
-      {/* Light spilling off the screen into the room. */}
+      {/* Light spilling off the screen into the room. The blur radius steps
+          down on a phone: it's the one expensive paint in here, and at this
+          size the difference isn't visible. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute -inset-[18%] -z-10 rounded-[30%] bg-[radial-gradient(ellipse_at_center,color-mix(in_oklab,var(--color-neon-cyan)_22%,transparent),transparent_70%)] blur-2xl"
-        style={{ animation: "flicker 6s ease-in-out infinite" }}
+        className="screen-flicker pointer-events-none absolute -inset-[18%] -z-10 rounded-[30%] bg-[radial-gradient(ellipse_at_center,color-mix(in_oklab,var(--color-neon-cyan)_22%,transparent),transparent_70%)] blur-lg md:blur-2xl"
       />
 
       {/* Clipped to the exact keystone of the photographed screen, so nothing
@@ -92,10 +93,14 @@ export function ScreenReel({
             dive scales this box past 5x, where it would read as fat stripes,
             so the hero fades it out through `--reel-scanlines` and swaps in an
             unscaled layer of its own. */}
+        {/* The blend is desktop-only. `mix-blend-mode` forces the compositor
+            to read back what's underneath, which is the last thing it needs
+            to be doing while the whole subtree is mid-zoom on a phone; plain
+            alpha over a near-black screen looks near enough. */}
         <div
           aria-hidden
           style={{ opacity: "calc(0.35 * var(--reel-scanlines, 1))" }}
-          className="pointer-events-none absolute inset-0 mix-blend-overlay bg-[repeating-linear-gradient(to_bottom,rgba(0,0,0,0.55)_0px,rgba(0,0,0,0.55)_1px,transparent_1px,transparent_3px)]"
+          className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(to_bottom,rgba(0,0,0,0.55)_0px,rgba(0,0,0,0.55)_1px,transparent_1px,transparent_3px)] md:mix-blend-overlay"
         />
 
         {/* Tube vignette — darkens the corners like real glass. */}
