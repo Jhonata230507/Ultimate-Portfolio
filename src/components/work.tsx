@@ -10,6 +10,7 @@ import {
 } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
+import { Reveal } from "@/components/reveal";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useTravelProgress } from "@/hooks/use-travel-progress";
 import { GUTTER } from "@/lib/layout";
@@ -52,11 +53,15 @@ export function WorkSection() {
        without the choreography. */
     return (
       <section id="work" className={`${GUTTER} py-24 sm:py-28`}>
-        <Header />
+        <Reveal>
+          <Header />
+        </Reveal>
         <ol className="mt-14 flex flex-col gap-16">
           {projects.map((project) => (
             <li key={project.id}>
-              <Card project={project} />
+              <Reveal>
+                <Card project={project} />
+              </Reveal>
             </li>
           ))}
         </ol>
@@ -78,7 +83,9 @@ export function WorkSection() {
         <div
           className={`${GUTTER} flex h-full flex-col gap-8 py-24 sm:gap-10 sm:py-28`}
         >
-          <Header />
+          <Reveal>
+            <Header />
+          </Reveal>
 
           {/* ------------------------------------------------------------
               The stack. A single grid cell with every card in it, rather
@@ -87,8 +94,16 @@ export function WorkSection() {
               measured. `flex-1` with `min-h-0` lets it take whatever height
               the viewport has left after the heading, which is what keeps the
               card inside one screen at any window size.
+
+              The entrance goes on this wrapper, never on the cards: they're
+              already driven by motion values for x, scale and opacity, and an
+              `animate` on the same properties would be fighting the scroll for
+              control of them. A separate element composes instead of colliding.
           ------------------------------------------------------------- */}
-          <div className="grid min-h-0 flex-1 overflow-hidden">
+          <Reveal
+            className="grid min-h-0 flex-1 overflow-hidden"
+            delay={0.12}
+          >
             {projects.map((project, i) => (
               <Card
                 key={project.id}
@@ -97,7 +112,7 @@ export function WorkSection() {
                 index={i}
               />
             ))}
-          </div>
+          </Reveal>
         </div>
       </div>
     </section>

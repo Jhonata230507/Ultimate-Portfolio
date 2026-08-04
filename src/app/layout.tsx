@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Space_Grotesk } from "next/font/google";
 
 import { Header } from "@/components/header";
+import { Preloader } from "@/components/preloader";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { site } from "@/lib/site";
 import "./globals.css";
@@ -56,6 +57,10 @@ export default function RootLayout({
           single element and does not inherit from <html>. */}
       <body className="min-h-full" suppressHydrationWarning>
         <SmoothScroll>
+          {/* Inside the scroll provider, because it has to stop Lenis while
+              it's up — the hero is driven by scroll position, so a page that
+              can be scrolled behind a loading screen arrives half-played. */}
+          <Preloader />
           <a
             href="#main"
             className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-100 focus:rounded-full focus:bg-neon-cyan focus:px-4 focus:py-2 focus:text-ink-900"

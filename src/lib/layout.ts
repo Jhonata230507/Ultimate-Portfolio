@@ -9,3 +9,20 @@
  * full-bleed (the hero) opts out by simply not using it.
  */
 export const GUTTER = "mx-auto w-full max-w-6xl px-6 sm:px-8";
+
+/**
+ * The three accents at pill strength — a 30% border over an 8% fill, with the
+ * hue at full for the text.
+ *
+ * Shared because About's tool tags and the footer's contact pills are the same
+ * component in everything but size, and two copies of these values would drift
+ * the first time one of them was nudged. Sizing stays with each use: the tags
+ * are small, the contact pills are targets you have to hit.
+ */
+export const ACCENT = {
+  cyan: "border-neon-cyan/30 bg-neon-cyan/8 text-neon-cyan",
+  amber: "border-neon-amber/30 bg-neon-amber/8 text-neon-amber",
+  lime: "border-neon-lime/30 bg-neon-lime/8 text-neon-lime",
+} as const;
+
+export type Accent = keyof typeof ACCENT;
