@@ -68,7 +68,11 @@ export function ScreenReel({
             muted
             playsInline
             loop={clips.length === 1 && !reduceMotion}
-            preload="auto"
+            /* `metadata`, not `auto`. The hero photograph is the thing the
+               preloader is waiting on and the thing the visitor actually sees
+               first; a reel that grabs the whole file up front is competing
+               with it for the same connection. */
+            preload="metadata"
             onEnded={reduceMotion ? undefined : next}
             onError={() => setFailed(true)}
             className="size-full object-cover opacity-90"

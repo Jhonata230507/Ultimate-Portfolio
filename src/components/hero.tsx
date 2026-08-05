@@ -8,7 +8,7 @@ import {
   useTransform,
   type MotionStyle,
 } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ScreenReel, type Clip } from "@/components/screen-reel";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -18,9 +18,11 @@ import { site } from "@/lib/site";
 /**
  * Drop files into /public/reel and list them here — the monitor cycles through
  * them in order. Leave the array empty for the boot-screen placeholder.
+ *
+ * A single entry loops; several play in sequence and advance on `ended`.
  */
 const clips: Clip[] = [
-  // { src: "/reel/alegra-checkout.mp4", webm: "/reel/alegra-checkout.webm", label: "Alegra — checkout" },
+  { src: "/reel/old-footage.mp4", label: "Old footage" },
 ];
 
 export function Hero() {
@@ -30,6 +32,8 @@ export function Hero() {
      first client render, so the fixed stage is never part of the markup React
      hydrates — it arrives afterwards, on viewports that asked for motion. */
   const dive = useMediaQuery("(prefers-reduced-motion: no-preference)");
+
+  const [reelReady, setReelReady] = useState(false);
 
   /* ------------------------------------------------------------------
      The section is *only* the runway — the stage over it is fixed, not
@@ -73,6 +77,58 @@ export function Hero() {
     damping: 40,
     restDelta: 0.0004,
   });
+
+  /* ------------------------------------------------------------------
+     When the reel is allowed to start downloading. It plays at every size now,
+     which makes the timing matter more rather than less: on a phone this is the
+     heaviest file on the page arriving over the slowest connection, so it waits
+     for whichever of two signals comes first.
+
+     Idle, meaning the browser has finished the work that matters. The hero
+     photograph is what the preloader blocks on and what the visitor actually
+     looks at first; the reel must not be racing it for the same connection.
+
+     Or the first pixel of scroll, because that's someone heading for the
+     monitor. The screen is unreadably small until the zoom is well underway,
+     so this still buys the file most of a second before it can be seen —
+     waiting costs nothing, and loading eagerly would have cost the bandwidth
+     of everyone who never scrolls at all.
+  ------------------------------------------------------------------- */
+  useEffect(() => {
+    /* The one case that still opts out. Data Saver is an explicit request not
+       to be sent several megabytes, and a 2g estimate means the file would
+       arrive long after the monitor had already been and gone — the boot screen
+       is the better answer for both. Nothing here is behind a breakpoint: a
+       phone on wifi gets the reel, a laptop tethered to a bad signal doesn't. */
+    const link = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    if (link?.saveData || /(^|-)2g$/.test(link?.effectiveType ?? "")) return;
+
+    const ready = () => setReelReady(true);
+    const stopWatchingScroll = travel.on("change", (v) => {
+      if (v > 0) ready();
+    });
+
+    /* `requestIdleCallback` has no Safari support, hence the timeout arm; the
+       `timeout` option is the same idea for browsers that do have it, so a busy
+       main thread can't defer this forever. */
+    const idle =
+      typeof window.requestIdleCallback === "function"
+        ? window.requestIdleCallback(ready, { timeout: 2500 })
+        : window.setTimeout(ready, 1500);
+
+    return () => {
+      stopWatchingScroll();
+      if (typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idle);
+      } else {
+        window.clearTimeout(idle);
+      }
+    };
+  }, [travel]);
 
   /* Read back from CSS rather than declared here, because it differs by
      breakpoint — the portrait frame starts closer to the monitor and so needs
@@ -224,7 +280,7 @@ calc(50% - ${o} * 55vw) calc(50% - ${o} * 55vh))`;
             />
           </picture>
 
-          <ScreenReel clips={clips}>
+          <ScreenReel clips={reelReady ? clips : []}>
             {dive && (
               <motion.div
                 style={{ opacity: screenAbout }}
