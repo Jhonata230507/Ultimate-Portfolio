@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "motion/react";
 
 export type Clip = {
   /** Path under /public, e.g. "/reel/case-study-01.mp4" */
@@ -27,8 +26,6 @@ export function ScreenReel({
 }) {
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState(false);
-  const [blocked, setBlocked] = useState(false);
-  const reduceMotion = useReducedMotion();
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const clip = clips[index];
@@ -38,65 +35,61 @@ export function ScreenReel({
     setIndex((i) => (i + 1) % clips.length);
   }, [clips.length]);
 
-  /* ------------------------------------------------------------------
-     Ask for playback explicitly instead of trusting the `autoPlay` attribute.
-
-     Two things make the attribute alone unreliable on a phone. React applies
-     `muted` as a DOM property, so it can be absent from the markup the browser
-     first parses — and a mobile autoplay policy that doesn't see a muted video
-     refuses it outright. Setting it on the element before asking removes the
-     race entirely.
-
-     And when playback is refused anyway — iOS Low Power Mode blocks it whatever
-     the markup says — the rejected promise has to be swallowed, or it surfaces
-     as an unhandled rejection. The first frame stays on screen, which is the
-     same thing reduced-motion visitors get.
-  ------------------------------------------------------------------- */
+  /* React applies `muted` as a DOM property, so it can be missing from the
+     markup the browser first parses — and a mobile autoplay policy that doesn't
+     see a muted video refuses it outright. Setting it here, every time, removes
+     the race. The rejection is swallowed: a refusal is a normal outcome, not an
+     error, and an unhandled rejection helps nobody. */
   const start = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
-    /* React applies `muted` as a DOM property, so it can be missing from the
-       markup the browser first parses — and a mobile autoplay policy that
-       doesn't see a muted video refuses it outright. Setting it here removes
-       the race. */
     video.muted = true;
-    video
-      .play()
-      .then(() => setBlocked(false))
-      .catch(() => setBlocked(true));
+    void video.play().catch(() => {});
   }, []);
 
-  useEffect(() => {
-    if (!showReel || reduceMotion) return;
-    start();
-  }, [showReel, reduceMotion, clip?.src, start]);
-
   /* ------------------------------------------------------------------
-     The rescue, for when the policy says no anyway — iOS Low Power Mode
-     refuses muted autoplay outright, and no markup talks it round.
+     Keep asking, from every angle, until it takes.
 
-     Rather than leaving a play button for someone to aim at, this waits for the
-     first touch *anywhere* on the page. A touch is a user gesture, which is
-     precisely what the policy was holding out for, and on a phone the gesture
-     that begins a scroll is one — so the reel starts as the visitor scrolls
-     into the hero, which is what they were going to do regardless. It reads as
-     automatic because nothing was ever asked of them.
+     The previous version armed the retry only after `play()` rejected — and
+     that was the bug. A rejected promise is not a reliable signal: some
+     browsers resolve `play()` and then leave the video paused anyway, so
+     nothing was ever armed and a tap was the only thing left. Detecting the
+     refusal is unreliable; simply asking again is not.
 
-     `once` per event, so this costs a single listener and unhooks itself.
+     So four attempts, unconditionally:
+
+       mount / source change   the ordinary path
+       loadeddata              in case the first ask beat the buffer
+       first gesture           a touch is exactly the user activation the
+                               policy was holding out for, and on a phone the
+                               touch that starts a scroll is one — so it takes
+                               hold as the visitor scrolls into the hero,
+                               without anything being asked of them
+       visibilitychange        returning to a backgrounded tab
+
+     None of it is gated on `prefers-reduced-motion` any more. The zoom still
+     honours that setting; a muted clip playing inside a photograph is closer to
+     ambient content than to interface motion, and the alternative was a video
+     that silently refuses to start on any phone with the setting enabled.
   ------------------------------------------------------------------- */
   useEffect(() => {
-    if (!blocked || reduceMotion) return;
+    if (!showReel) return;
 
-    const events = ["pointerdown", "touchstart", "keydown"] as const;
-    for (const type of events) {
+    start();
+
+    const gestures = ["pointerdown", "touchstart", "keydown"] as const;
+    for (const type of gestures) {
       document.addEventListener(type, start, { once: true, passive: true });
     }
+    document.addEventListener("visibilitychange", start);
+
     return () => {
-      for (const type of events) {
+      for (const type of gestures) {
         document.removeEventListener(type, start);
       }
+      document.removeEventListener("visibilitychange", start);
     };
-  }, [blocked, reduceMotion, start]);
+  }, [showReel, clip?.src, start]);
 
   return (
     <div
@@ -126,23 +119,22 @@ export function ScreenReel({
           <video
             ref={videoRef}
             key={clip.src}
-            // Reduced-motion visitors get a still frame instead of a reel.
-            autoPlay={!reduceMotion}
+            autoPlay
             muted
             playsInline
-            loop={clips.length === 1 && !reduceMotion}
+            loop={clips.length === 1}
             /* Back to `auto`. It was `metadata` to keep the reel from racing
                the hero photograph for bandwidth — but the element is only
                mounted once the hero has settled now, so that job is already
                done, and `metadata` leaves a mobile browser deciding for itself
                whether it has enough buffered to start. */
             preload="auto"
-            onEnded={reduceMotion ? undefined : next}
+            onEnded={next}
             onError={() => setFailed(true)}
             /* Once the data is there, ask again. The first attempt fires as
                soon as the element mounts, which can be before the browser has
                enough buffered to honour it. */
-            onLoadedData={reduceMotion ? undefined : start}
+            onLoadedData={start}
             /* Deliberately still `pointer-events-none` by inheritance. The
                stage is a decorative sheet over the whole viewport and must stay
                click-through; the gesture listener above catches the touch from
