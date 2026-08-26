@@ -3,6 +3,7 @@ import path from "node:path";
 
 import Image from "next/image";
 
+import { CvViewer } from "@/components/cv-viewer";
 import { LocalTime } from "@/components/local-time";
 import { Reveal } from "@/components/reveal";
 import { brand, SocialIcon } from "@/components/social-icon";
@@ -14,11 +15,13 @@ const PILL =
   "inline-flex items-center rounded-full border px-5 py-3 text-sm transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current";
 
 /**
- * Finds the headshot in /public — `me` or `portrait`, any common extension.
- * Until one is there, the monogram stands in. A filesystem check rather than a
- * path in the config because it runs once, at build, in a server component: the
- * file is either there or it isn't, and neither case can produce the
- * broken-image icon a hardcoded `src` would give you before the asset lands.
+ * Looks for a file in /public by name, trying each base against each extension
+ * in order of preference. Returns the URL, or null when nothing is there.
+ *
+ * A filesystem check rather than a path in the config because it runs once, at
+ * build, in a server component: the file is either present or it isn't, and
+ * neither case can produce the broken image or dead link that a hardcoded path
+ * would give you before the asset lands. Drop the file in and it appears.
  *
  * Deliberately reads the directory instead of testing candidate paths. Windows
  * filesystems are case-insensitive, so `existsSync("public/me.png")` answers
@@ -26,28 +29,71 @@ const PILL =
  * follows from it then 404s on a Linux host. Matching case-insensitively but
  * emitting the real entry is what makes the two agree.
  */
-const BASES = ["me", "portrait"];
-const EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp", ".avif"];
-
-function findPortrait() {
-  let entries: string[];
+function readPublic(dir = "") {
   try {
-    entries = readdirSync(path.join(process.cwd(), "public"));
+    return readdirSync(path.join(process.cwd(), "public", dir));
   } catch {
-    return null;
+    return [];
   }
+}
 
-  for (const base of BASES) {
-    for (const ext of EXTENSIONS) {
+/* Filenames become URLs, and these are hand-dropped assets — spaces and
+   accents are entirely likely. Encoding the segment costs nothing and is the
+   difference between a link that works and one that quietly 404s. */
+const urlFor = (dir: string, file: string) =>
+  `/${dir ? `${dir}/` : ""}${encodeURIComponent(file)}`;
+
+function findInPublic(bases: string[], extensions: string[]) {
+  const entries = readPublic();
+  for (const base of bases) {
+    for (const ext of extensions) {
       const found = entries.find((e) => e.toLowerCase() === base + ext);
-      if (found) return `/${found}`;
+      if (found) return urlFor("", found);
     }
   }
   return null;
 }
 
+/**
+ * The CV, in both the forms the viewer needs.
+ *
+ * `public/files` is checked first and by extension rather than by name: a CV
+ * arrives called whatever the export was called — `Jhonatan_Cardenas_Resume` —
+ * and demanding it be renamed to match a list is a rule nobody remembers. One
+ * document in a folder called `files` is unambiguous.
+ *
+ * The image is the mobile answer. Phones can't render an embedded PDF — iOS
+ * shows one unscrollable page, Android usually refuses outright — so a picture
+ * of the same page is what makes an in-page view possible there at all.
+ */
+const CV_DOCS = [".pdf", ".docx", ".doc"];
+const CV_IMAGES = [".jpg", ".jpeg", ".png", ".webp", ".avif"];
+
+function findCv() {
+  const entries = readPublic("files");
+  const pick = (extensions: string[]) =>
+    entries.find((e) => extensions.some((ext) => e.toLowerCase().endsWith(ext)));
+
+  const doc = pick(CV_DOCS);
+  const image = pick(CV_IMAGES);
+
+  return {
+    doc: doc
+      ? urlFor("files", doc)
+      : findInPublic(["cv", "resume", "curriculum"], CV_DOCS),
+    image: image ? urlFor("files", image) : null,
+  };
+}
+
 export function Footer() {
-  const portrait = findPortrait();
+  const portrait = findInPublic(
+    ["me", "portrait"],
+    [".png", ".jpg", ".jpeg", ".webp", ".avif"],
+  );
+
+  /* The button is shown whether or not a document is found, so this falls back
+     to a canonical name — the CTA can be positioned before the asset exists. */
+  const cv = findCv();
 
   /* The page is statically prerendered, so this is the build year. That's the
      right behaviour for a copyright line — it should change when the site is
@@ -137,6 +183,15 @@ export function Footer() {
                 {site.phone}
               </a>
             )}
+
+            {/* Reads it on the page instead of handing over a file. The pill
+                styling is passed in so all three stay one set — only the
+                behaviour differs. */}
+            <CvViewer
+              doc={cv.doc ?? "/cv.pdf"}
+              image={cv.image}
+              className={`${PILL} ${ACCENT.amber} hover:border-neon-amber/60 hover:bg-neon-amber/16`}
+            />
           </div>
 
           {/* Sits with the contact details, where someone who has decided to

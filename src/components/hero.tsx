@@ -22,7 +22,7 @@ import { site } from "@/lib/site";
  * A single entry loops; several play in sequence and advance on `ended`.
  */
 const clips: Clip[] = [
-  { src: "/reel/old-footage.mp4", label: "Old footage" },
+  { src: "/reel/final-footage.mp4", label: "Final footage" },
 ];
 
 export function Hero() {
