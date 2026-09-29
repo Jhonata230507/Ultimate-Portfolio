@@ -21,6 +21,12 @@
   --color-neon-amber: #ff9f1c;
   --color-neon-lime: #4ade80;
 
+  /* The fourth accent, and the only one that isn't in the photograph — which
+     is the point. Design, prototyping and practice are three shades of the
+     same job; code is a different claim, so it gets a hue the room doesn't
+     contain and can't be mistaken for one of the others. */
+  --color-neon-violet: #a78bfa;
+
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", monospace;
 
@@ -183,6 +189,28 @@ html.lenis body {
   text-shadow:
     0 0 6px color-mix(in oklab, var(--color-neon-amber) 55%, transparent),
     0 0 24px color-mix(in oklab, var(--color-neon-amber) 30%, transparent);
+}
+
+/* The code tags, lit under the pointer.
+
+   The section's rule is "tinted, not lit" — a dozen glowing pills at rest
+   would spend the whole page's neon budget in one paragraph. Hover is the
+   exception that costs nothing: it's transient, it's asked for, and a pill
+   that answers the pointer reads as something with more behind it, which is
+   exactly the implication wanted on the group that says "I build this too". */
+@utility tag-code {
+  transition:
+    border-color 300ms var(--ease-out-expo),
+    background-color 300ms var(--ease-out-expo),
+    box-shadow 300ms var(--ease-out-expo);
+
+  &:hover {
+    border-color: color-mix(in oklab, var(--color-neon-violet) 65%, transparent);
+    background: color-mix(in oklab, var(--color-neon-violet) 16%, transparent);
+    box-shadow:
+      0 0 18px -6px color-mix(in oklab, var(--color-neon-violet) 75%, transparent),
+      inset 0 0 12px -8px color-mix(in oklab, var(--color-neon-violet) 70%, transparent);
+  }
 }
 
 /* Primary CTA — outlined, lights up on hover. */

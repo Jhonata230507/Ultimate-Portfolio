@@ -2,7 +2,6 @@
 
 import {
   motion,
-  useInView,
   useMotionValue,
   useReducedMotion,
   useSpring,
@@ -11,7 +10,7 @@ import {
 } from "motion/react";
 import { useCallback, useRef, useState } from "react";
 
-import { Reveal, REVEAL_VIEWPORT, revealItem } from "@/components/reveal";
+import { Reveal, revealItem, useRevealState } from "@/components/reveal";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { GUTTER } from "@/lib/layout";
 import { processSteps, type ProcessStep } from "@/lib/site";
@@ -29,7 +28,7 @@ export function ProcessSection() {
   const cardRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
 
-  const listRevealed = useInView(listRef, REVEAL_VIEWPORT);
+  const listRevealed = useRevealState(listRef);
 
   const y = useMotionValue(0);
   const ySmooth = useSpring(y, { stiffness: 320, damping: 34, restDelta: 0.5 });
@@ -84,10 +83,12 @@ export function ProcessSection() {
           initial={reduceMotion ? undefined : "hidden"}
           /* Driven from the observed boolean rather than `whileInView`, so the
              rows re-stagger coming back up the page instead of only playing
-             on the way down. Reuses the ref the pointer placement already
-             needs — one element, one observer. */
+             on the way down. Shares `Reveal`'s logic rather than testing the
+             viewport itself, so the list resets off screen like everything
+             else — on a bare 20% test these rows un-staggered in full view.
+             Reuses the ref the pointer placement already needs. */
           animate={reduceMotion ? undefined : listRevealed ? "shown" : "hidden"}
-          transition={{ staggerChildren: 0.07, delayChildren: 0.08 }}
+          transition={{ staggerChildren: 0.11, delayChildren: 0.1 }}
           className="border-t border-white/10"
           onMouseMove={canHover ? (e) => place(e.clientY) : undefined}
           onMouseLeave={canHover ? () => setActive(null) : undefined}

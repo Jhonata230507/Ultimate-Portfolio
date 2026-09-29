@@ -11,7 +11,7 @@ export const site: {
 } = {
   name: "Jhonatan Cárdenas",
   role: "Product Designer & Front-End Engineer",
-  discipline: "Product Designer",
+  discipline: "Product Designer Who Codes",
   email: "jhonatancardenasq@gmail.com",
   phone: "+57 300 443 0678",
   /* The footer clock is meant to tell a client what time it is *for you*, so a

@@ -6,35 +6,60 @@ const focus = [
   {
     index: "01",
     title: "Intentional UI",
-    body: "Striking the perfect balance between high-end visual aesthetics and absolute usability.",
+    body: "A balance of high-end visuals and real usability.",
   },
   {
     index: "02",
     title: "User-Centric Strategy",
-    body: "Relying on user insights to guide design decisions, ensuring the final product genuinely solves a need.",
+    body: "Research and user insights guide every decision, so the product solves a real need.",
   },
   {
     index: "03",
-    title: "Flawless Execution",
-    body: "Delivering responsive, production-ready designs that maintain their premium feel across all devices.",
+    title: "Design to Code",
+    body: "I build what I design with HTML, CSS, JavaScript, React and Next.js, so nothing gets lost between design and production.",
   },
 ];
 
 /* Grouped so the colour means something: what you draw in, what you prototype
-   in, and what you practise. Colour-coding beats decoration.
+   in, what you practise, and what you build with. Colour-coding beats
+   decoration.
+
+   The code group is the one that earns its keep, and it's separated twice
+   over — by hue, and by having its own row. The colour makes the "I can code
+   too" claim land at a glance; the row break stops it being read as five more
+   entries in the same inventory. Between them they do work the copy would
+   otherwise have to, which is why neither row is labelled in words.
 
    Tinted, not lit: the accents carry a text-shadow through the `text-neon`
-   utility, and six glowing pills in a row would eat the section's whole neon
-   budget — so `ACCENT` takes the hues at low intensity and leaves the glow to
-   the monitor. */
-const tools = [
+   utility, and a dozen glowing pills at rest would eat the section's whole
+   neon budget — so `ACCENT` takes the hues at low intensity and leaves the
+   glow to the monitor. The code group is the single exception, and only under
+   the pointer: `tag-code` lights it on hover. */
+type Tool = { label: string; accent: Accent };
+
+/* What the design half is made of — drawn in, prototyped in, practised. Three
+   hues, one row: they're variations on a single discipline, so they belong on
+   the same line. */
+const designTools = [
   { label: "Figma", accent: "cyan" },
-  { label: "Adobe XD", accent: "cyan" },
-  { label: "Protopie", accent: "amber" },
   { label: "Framer", accent: "amber" },
+  { label: "Webflow", accent: "amber" },
   { label: "User Research", accent: "lime" },
   { label: "Design Systems", accent: "lime" },
-] satisfies { label: string; accent: Accent }[];
+] satisfies Tool[];
+
+/* And the other half, on its own line. The break is the argument: one row of
+   mixed hues reads as a single inventory of "things I use", and the code tags
+   were just five more entries in it. Set below, they stop being part of that
+   list and become a second one — which is the shape the sentence above
+   already has, design and then production. */
+const codeTools = [
+  { label: "HTML/CSS", accent: "violet" },
+  { label: "JavaScript", accent: "violet" },
+  { label: "React", accent: "violet" },
+  { label: "Next.js", accent: "violet" },
+  { label: "Tailwind", accent: "violet" },
+] satisfies Tool[];
 
 export function AboutSection() {
   /* `min-h` rather than `h`: this runs past a screenful on a phone, and a
@@ -78,10 +103,11 @@ export function AboutSection() {
 
         <Reveal>
           <p className="max-w-2xl text-lg leading-relaxed text-haze-300 text-pretty">
-            I specialize in designing highly practical, visually refined user
-            interfaces that align user needs with business goals. With a keen
-            eye for detail and a structured approach to UX research, I translate
-            complex workflows into elegant, responsive layouts.
+            I&rsquo;m a product designer who doesn&rsquo;t stop at the mockup. I
+            design clear, refined interfaces that connect what users need with
+            what the business wants, and I build them with real code. I turn
+            complex workflows into simple, responsive experiences that feel
+            great to use and are ready to ship.
           </p>
         </Reveal>
 
@@ -96,7 +122,7 @@ export function AboutSection() {
                 {/* Three columns land in view together, so here the offsets
                     do the work — they read left to right instead of as one
                     block. */}
-                <Reveal delay={i * 0.08}>
+                <Reveal delay={i * 0.14}>
                   <p className="flex items-baseline gap-2.5">
                     <span className="font-mono text-xs text-neon-cyan">
                       {item.index}
@@ -114,21 +140,59 @@ export function AboutSection() {
           </ol>
         </div>
 
-        {/* Plain list, not buttons — these are labels, so they get no hover or
-            focus affordance that would imply otherwise. */}
+        {/* Plain list, not buttons — these are labels, and nothing here is a
+            link, so there is no focus affordance to imply otherwise. The code
+            group's hover glow is the one exception and is deliberately not
+            button-like: it brightens in place rather than lifting or
+            underlining, so it reads as emphasis, not as something to click. */}
         <Reveal>
-          <ul className="flex flex-wrap gap-2.5">
-            {tools.map((tool) => (
-              <li
-                key={tool.label}
-                className={`rounded-full border px-3.5 py-1.5 text-sm ${ACCENT[tool.accent]}`}
-              >
-                {tool.label}
-              </li>
-            ))}
-          </ul>
+          {/* `gap-5` against the rows' own `gap-2.5`: double, because the
+              design tags wrap to two lines on a phone and a separation that
+              only just beats the wrap gap would read as one more wrapped row
+              rather than a deliberate break. */}
+          <div className="flex flex-col gap-5">
+            <TagRow tools={designTools} />
+            <TagRow tools={codeTools} />
+          </div>
+
+          {/* The sequence, reading as a caption to the two rows rather than a
+              heading over them. It lands better here than it did as the
+              eyebrow: up top it was a label competing with the section number,
+              where down here it arrives *after* the evidence — the design
+              tools, then the code ones — and names the run they just made.
+
+              Inside the same `Reveal` as the tags, and on a margin rather than
+              the parent's `gap-12`, so it travels with them as one block
+              instead of appearing as a fifth thing in the section. */}
+          <p className="mt-8 font-mono text-xs tracking-[0.22em] text-haze-300 uppercase sm:text-sm">
+            Design <span className="text-haze-500">→</span> Prototype <span className="text-haze-500">→</span> Production
+          </p>
         </Reveal>
       </div>
     </section>
+  );
+}
+
+/* One row of pills, rendered the same whichever group it is — the only thing
+   that differs between them is the accent each tag carries, and that already
+   lives in the data. */
+function TagRow({ tools }: { tools: Tool[] }) {
+  return (
+    <ul className="flex flex-wrap gap-2.5">
+      {tools.map((tool) => (
+        <li
+          key={tool.label}
+          /* Only the code group gets the hover treatment. Appended rather than
+             folded into `ACCENT`, which the footer's contact pills share and
+             which has no business carrying a behaviour meant for one group
+             here. */
+          className={`rounded-full border px-3.5 py-1.5 text-sm ${ACCENT[tool.accent]}${
+            tool.accent === "violet" ? " tag-code" : ""
+          }`}
+        >
+          {tool.label}
+        </li>
+      ))}
+    </ul>
   );
 }

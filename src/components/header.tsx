@@ -60,13 +60,29 @@ export function Header() {
         <nav
           aria-label="Main"
           data-scrolled={scrolled}
-          className="mx-auto flex max-w-6xl items-center justify-between gap-4 rounded-2xl px-4 py-3 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:px-5 data-[scrolled=true]:glass data-[scrolled=true]:py-2.5"
+          /* Three columns rather than `justify-between`, so the nav is centred
+             on the *bar* instead of on whatever space the wordmark leaves. The
+             outer two are equal `1fr` and the middle is `auto`: the links sit
+             dead centre no matter how wide the wordmark gets, which
+             `justify-between` could only manage if both ends happened to
+             measure the same. The right column is empty on desktop — the menu
+             trigger is `md:hidden` — and that is the point; it's a
+             counterweight, holding the centre against the wordmark.
+
+             It keeps working at the small breakpoint too: there the links are
+             the hidden ones, the middle collapses to nothing, and the two
+             `1fr` columns put the wordmark and the trigger at opposite ends,
+             which is exactly what `justify-between` was doing before. */
+          className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-4 rounded-2xl px-4 py-3 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:px-5 data-[scrolled=true]:glass data-[scrolled=true]:py-2.5"
         >
           {/* Wordmark */}
           <button
             type="button"
             onClick={() => lenis?.scrollTo(0, { duration: 1.2 })}
-            className="group flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neon-cyan"
+            /* `justify-self-start`, or the button stretches to fill a whole
+               `1fr` column and the back-to-top click target becomes a third of
+               the bar's width — including the empty space beside the mark. */
+            className="group flex items-center gap-2.5 justify-self-start rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neon-cyan"
           >
             <span className="relative flex size-2">
               <span className="absolute inset-0 rounded-full bg-neon-lime shadow-[0_0_10px_2px_var(--color-neon-lime)]" />
@@ -115,14 +131,6 @@ export function Header() {
             })}
           </ul>
 
-          {/* Desktop CTA */}
-          <a
-            href={`mailto:${site.email}`}
-            className="btn-neon hidden !px-5 !py-2 !text-[0.8125rem] md:inline-flex"
-          >
-            Let&rsquo;s talk
-          </a>
-
           {/* Mobile trigger */}
           <button
             type="button"
@@ -130,7 +138,7 @@ export function Header() {
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="relative flex size-10 items-center justify-center rounded-full border border-white/10 text-haze-100 transition-colors duration-300 hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon-cyan md:hidden"
+            className="relative flex size-10 items-center justify-center justify-self-end rounded-full border border-white/10 text-haze-100 transition-colors duration-300 hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon-cyan md:hidden"
           >
             <span className="sr-only">Menu</span>
             <span
@@ -204,19 +212,6 @@ export function Header() {
                   </button>
                 </motion.li>
               ))}
-
-              <motion.li
-                variants={{
-                  hidden: { opacity: 0, y: 24 },
-                  visible: { opacity: 1, y: 0 },
-                }}
-                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-8"
-              >
-                <a href={`mailto:${site.email}`} className="btn-neon w-full">
-                  Let&rsquo;s talk
-                </a>
-              </motion.li>
             </motion.ul>
           </motion.div>
         )}

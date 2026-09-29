@@ -100,8 +100,9 @@ export function Footer() {
      redeployed, not silently at midnight on New Year in the visitor's zone. */
   const year = new Date().getFullYear();
 
-  /* Same mailto the header's "Let's talk" uses, so every route to contact
-     lands in the same place. */
+  /* The email pill's target. With the header CTA and the "Get in touch"
+     circle both gone, this is now the only mailto on the page — contact runs
+     through the pills below and nowhere else. */
   const mailto = `mailto:${site.email}`;
 
   return (
@@ -146,21 +147,18 @@ export function Footer() {
           </h2>
         </Reveal>
 
-        {/* The rule and the button share a box so the circle can sit centred on
-            the line, the way it does when a designer draws it. The button
-            overhangs by half its own height, which the margin below accounts
-            for. */}
-        <div className="relative mt-16 sm:mt-24">
-          <div className="h-px w-full bg-white/12" />
-          <a
-            href={mailto}
-            className="absolute top-1/2 right-0 grid size-28 -translate-y-1/2 place-items-center rounded-full bg-neon-cyan text-center text-sm font-medium text-ink-900 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neon-cyan sm:size-36"
-          >
-            Get in touch
-          </a>
-        </div>
+        {/* Just the rule now. It used to carry the "Get in touch" circle
+            centred on it, which is why it sat in a `relative` box of its own —
+            with the circle gone there is nothing to position against, so the
+            box goes too and this is a plain divider between the heading and
+            the ways of reaching you. */}
+        <div className="mt-16 h-px w-full bg-white/12 sm:mt-24" />
 
-        <Reveal className="mt-24 sm:mt-32">
+        {/* Was `mt-24 sm:mt-32`, which was not generosity — it was clearance
+            for the circle, which overhung the rule by half its own height.
+            Nothing overhangs now, so that much space would read as the footer
+            having lost something. */}
+        <Reveal className="mt-12 sm:mt-16">
           {/* Contact pills carry the accents rather than the neutral
               `btn-ghost` they had. Written out instead of layered over that
               utility: it sets its own border and text colour, and both live in
