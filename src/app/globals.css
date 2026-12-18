@@ -42,18 +42,18 @@
      welded to the monitor at every viewport size. */
   --hero-ar: 1.7778;
 
-  /* Bounding box of the monitor's glass, as a % of the render. Measured off
-     the source file by fitting a line to each of the screen's four edges and
-     intersecting them — not eyeballed. The quad sits a pixel or two inside
-     the true edge, deliberately: nothing should ever spill onto the bezel. */
+  /* The monitor's glass, as a % of the render. Measured off the source file
+     by fitting a line to each of the screen's four edges and intersecting
+     them — not eyeballed. The quad sits a pixel or two inside the true edge,
+     deliberately: nothing should ever spill onto the bezel. */
   --screen-x: 51.637%;
   --screen-y: 34.94%;
   --screen-w: 8.999%;
   --screen-h: 16.085%;
 
   /* The room is an isometric cutaway, so the monitor is not square to the
-     camera — its glass photographs as a parallelogram leaning 20° out of the
-     horizontal. Two numbers describe it, and they have to agree:
+     camera — its glass renders as a parallelogram leaning 20° out of the
+     horizontal. Two values describe it, and they have to agree:
 
        --screen-clip   the silhouette, as a % of the bounding box above,
                        clockwise from top-left. Nothing is drawn outside it.
@@ -61,116 +61,64 @@
                        and sheared by this, so the picture lies *in the plane
                        of the glass* instead of being pasted flat across it.
 
-     Clipping alone was enough on the old photograph, where the monitor was a
-     couple of degrees off square. At 20° it isn't: an unsheared picture in a
+     The clip alone isn't enough at this angle: an unsheared picture in a
      sheared outline reads as a sticker on the screen rather than as the
-     screen.
-
-     The angle is also what the dive undoes. Shearing the whole frame by the
-     negative of it swings the room until the monitor is square to the camera
-     — bezel, glass and reel together, because they are all the same picture
-     — which is the only way the reel ends up face-on without the frame
-     around it giving the lie away. */
+     screen. */
   --screen-clip: polygon(0% 0%, 100% 36.39%, 96.486% 100%, 0% 64.433%);
   --screen-lean: 20.09deg;
 
-  /* Centroid of that parallelogram, as a % of the whole render. This is the
-     point the hero zoom flies into, so it's the visual centre of the glass
-     rather than the centre of its bounding box. */
-  --screen-cx: 56.058%;
-  --screen-cy: 43.016%;
-  /* How far that centroid sits from the middle of the render. The dive slides
-     the frame by exactly this, so the room is centred at rest and the screen
-     is centred on arrival. Both kept positive: the sign lives in the
-     expression that uses them, where it's readable. */
-  --screen-dx: 6.058%; /* centroid is right of centre */
-  --screen-dy-up: 6.984%; /* ...and above it */
+  /* ----------------------------------------------------------------
+     Fitting the room.
 
-  /* Width of the render on the pinned stage.
+     The render is a cutout on transparency — no backdrop, no floor, nothing
+     to crop into. So the whole of it is always on screen and the only
+     question is how big, which is two constraints and whichever bites first.
 
-     Fitted, not filled. A diorama is a room in a box and the box has a lid —
-     crop the ceiling off and it stops reading as either. So the frame is
-     sized to the viewport's *height* and gives back whatever width that
-     leaves. On anything wider than 16:9 that means bars down the sides, which
-     is what `.hero-frame-fade` is for: the render's own edges are a few
-     values off the page's black rather than equal to it, so they're faded out
-     rather than left to draw a seam.
+     By height, the usual one: the viewport less the header the room would
+     otherwise slide under, less air top and bottom. `--hero-room-k` is the
+     correction for the fact that what has to fit is the *room* and not the
+     file — the room's apex is 6.2% down and its foot 96% down, so a few
+     percent of the frame is empty above it, and fitting the file instead
+     spends that on nothing and hands back a smaller room.
 
-     `min()` and not `max()`, which is the whole difference: the latter
-     reaches for the wider axis, and is how the lid came off.
+     By width, which is what bites on a phone: fitting a 16:9 frame into a
+     portrait viewport leaves a thumbnail of a room swimming in black. The
+     room is 48.4% of the frame's width, so `--hero-room-wk` is what makes
+     *the room* 92% of the viewport instead, and lets the frame overflow both
+     sides — there's nothing out there to see, the file is transparent.
 
-     Two corrections on top of the plain fit, both for the same reason —
-     what has to fit is the *subject*, and the subject is not the file. It
-     runs from the ceiling's apex at 6.3% down to the bottom edge, because
-     the lit ground the room stands on is as much the picture as the room is;
-     what's spare is the band of empty black above the apex, and
-     `--hero-room-k` is it. Fitting the file instead spends that band on
-     nothing and hands back a smaller room.
-
-     The subject therefore sits low in the file, and the header sits over the
-     top of the viewport, so centring one on the other is wrong twice in the
-     same direction. `--hero-drop` is both corrections at once: it lands the
-     apex a comfortable distance under the header with the ground flush to
-     the bottom of the screen. A percentage, so it scales with the frame it's
-     moving — and spent over the course of the dive, because by the end it is
-     the screen, not the room, that has to be centred. */
-  --hero-room-k: 1.067; /* 1 / 0.937, apex to bottom edge */
-  --hero-drop: 3.6%;
-  --hero-cover-w: min(
-    100%,
+     `--hero-drop` then nudges it down: the room sits low in the frame and the
+     header sits over the top of the viewport, which is the same error twice
+     in the same direction. A percentage, so it scales with the frame.
+  ---------------------------------------------------------------- */
+  --hero-h: 100svh;
+  --hero-room-k: 1.042; /* 1 / 0.96, apex to foot plus a little air */
+  --hero-room-wk: 1.9025; /* 0.92 / 0.484, the room as 92% of the viewport */
+  --hero-drop: 2.6%;
+  --hero-frame-w: min(
+    calc(100% * var(--hero-room-wk)),
     calc(
-      (100svh - var(--header-h) - 2.5rem) * var(--hero-ar) * var(--hero-room-k)
+      (var(--hero-h) - var(--header-h) - 4rem) * var(--hero-ar) *
+        var(--hero-room-k)
     )
   );
-
-  /* Scroll distance the pinned stage spends closing on the monitor, and how
-     far it scales in that distance. The scale lives here rather than in TS
-     because it has to change with the breakpoint; hero.tsx reads it back.
-
-     4.9 is not a taste decision. The monitor is 9% of this render's width —
-     it's a whole room, not a desk — so the dive has much further to travel
-     than it did on the old photograph, and further again now the frame starts
-     fitted rather than filled. The ceiling is the source file: past about 4.9
-     the glass is upscaled harder than the old hero ever was, and the bezel
-     turns to mush exactly when it's filling the screen. */
-  --hero-runway: 95svh;
-  --hero-dive-scale: 4.9;
 
   /* Scroll spent on each handover in the work stack. */
   --work-step: 82svh;
 }
 
-/* ------------------------------------------------------------------
-   The portrait hero.
-
-   One render serves both breakpoints now — it's a 3D scene rather than two
-   framings of a photograph, so there is no second file whose screen has to be
-   re-measured, and every number above holds as written.
-
-   What does change is the arithmetic around it. `cover` on a tall viewport
-   blows a 16:9 frame up until it is nearly four times as wide as the phone,
-   which hands the dive a monitor that already starts large — so the zoom
-   needed on top of it is a fraction of the desktop's.
-------------------------------------------------------------------- */
 @media (max-width: 767px) {
   :root {
-    /* Filled, not fitted. Fitting a 16:9 frame to a phone's height leaves a
-       letterbox with a thumbnail of a room in it; filling its width crops to
-       the desk, the monitor and the person at it, which is the only part of
-       the room worth seeing at this size anyway. */
-    --hero-cover-w: max(100%, calc(100svh * var(--hero-ar)));
-    /* Nothing to seat: a filled frame runs off every edge, so the header is
-       over the render wherever the room is put. */
-    --hero-drop: 0px;
+    /* A 16:9 room can't fill a portrait viewport, and a full-height section
+       with a band of room across the middle reads as a mistake rather than as
+       composition. So the section is cut to roughly what the room and its
+       floor actually occupy, and the page starts moving sooner. */
+    --hero-h: 72svh;
 
-    --hero-dive-scale: 2.2;
-
-    /* Shorter runways on a phone. A viewport height is a much smaller
-       absolute distance here, but a thumb covers it in one swipe rather than
-       the several turns of a wheel it takes on a desktop — so the same figure
-       in `svh` reads as far more scrolling than it does on a laptop. Both
-       effects are geared down to land in roughly one deliberate swipe. */
-    --hero-runway: 46svh;
+    /* Shorter runway on a phone. A viewport height is a much smaller absolute
+       distance here, but a thumb covers it in one swipe rather than the
+       several turns of a wheel it takes on a desktop — so the same figure in
+       `svh` reads as far more scrolling than it does on a laptop. */
     --work-step: 54svh;
   }
 }
@@ -334,50 +282,38 @@ html.lenis body {
 }
 
 /* ------------------------------------------------------------------
-   Putting the room's light back on the ground.
+   The floor.
 
-   The render is not lit on the page's black. It carries its own backdrop: a
-   ramp from roughly `--color-ink-900` at the top to three or four times that
-   at the floor, plus a pool of light the room stands in. On a fitted frame
-   all of it is on screen, and the part of it that runs up the *sides* of the
-   room has nothing to be — in the file it reads as the far wall of a studio
-   falling away, but cut out and laid on a black page it reads as a haze
-   hanging in the air beside the room, with the shadow apparently floating
-   well above the floor it belongs to.
+   The render is a cutout now: no backdrop, no shadow, nothing underneath. It
+   reads as a model held up in the dark, which is a different thing from a
+   room standing somewhere — the eye wants to know what it's on.
 
-   Two gradients, stacked, which between them hold the subject's own bounding
-   box and black out everything around it — `over` compositing means opaque
-   wherever either one is, so two axis-aligned ramps enclose a box exactly
-   the way one radial gradient can't.
+   It can't be told with a shadow. A shadow is an absence of light and the
+   page is already `--color-ink-900`; there is nothing here to take away. So
+   the floor is put in as light, and the shadow is what the room's own
+   silhouette blocks of it — which is why this sits under the render rather
+   than over it, and why its box is wider than the plinth and centred on the
+   foot. What escapes past the sides *is* the shadow's edge.
 
-   The stops are measured, not guessed. The room's silhouette spans 25.9% to
-   73.9% across and starts 6.3% down, so the sides close to black by 17% and
-   83% and are clear of it before they reach anything drawn. What that leaves
-   alive is the band along the bottom — the wedges either side of the plinth,
-   where the ground actually is — fading out over the last tenth as it
-   recedes. The haze goes; the floor stays; the shadow is back under the room.
-
-   The layer rides inside the frame, so once the dive is close enough to care
-   it's several viewports off-screen.
+   Three layers, measured off the render this one was cut from, where the
+   floor it stood on ran rgb(30 34 44) at the far edge to rgb(60 54 48) in
+   the middle. So: a cool ambient the width of the pool, a warm core offset
+   to the right where the desk lamp is, and a dark heart under the foot
+   itself, which is the one place a shadow has something lit to bite into.
 ------------------------------------------------------------------- */
-.hero-frame-fade {
+.hero-ground {
   background:
-    linear-gradient(
-      to right,
-      var(--color-ink-900) 0%,
-      var(--color-ink-900) 17%,
-      transparent 25.5%,
-      transparent 74.5%,
-      var(--color-ink-900) 83%,
-      var(--color-ink-900) 100%
+    radial-gradient(
+      26% 44% at 50% 46%,
+      rgb(0 0 0 / 0.55),
+      transparent 72%
     ),
-    linear-gradient(
-      to bottom,
-      var(--color-ink-900) 0%,
-      transparent 4%,
-      transparent 90%,
-      var(--color-ink-900) 100%
-    );
+    radial-gradient(
+      40% 62% at 63% 48%,
+      rgb(255 226 183 / 0.22),
+      transparent 72%
+    ),
+    radial-gradient(closest-side, rgb(150 175 225 / 0.13), transparent 100%);
 }
 
 /* ------------------------------------------------------------------

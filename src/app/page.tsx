@@ -9,8 +9,6 @@ export default function Home() {
     <>
       <Hero />
 
-      {/* About is the hero's landing point — the monitor transition ends on
-          this exact layout — so it has to come first and immediately. */}
       <AboutSection />
 
       <WorkSection />

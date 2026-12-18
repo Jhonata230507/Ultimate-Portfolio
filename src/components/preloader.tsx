@@ -38,7 +38,7 @@ export function Preloader() {
   /* ------------------------------------------------------------------
      Slow on purpose, and it has to be slower every time the panel gets longer.
 
-     There are only about three things to wait on — the hero photograph, the
+     There are only about three things to wait on — the hero render, the
      portrait, the fonts — so real progress arrives as three large jumps rather
      than a trickle. A stiff spring snaps to each one and then sits still, which
      is what makes a bar look like it's stalling; worse, on a warm cache it
@@ -65,7 +65,7 @@ export function Preloader() {
     /* ----------------------------------------------------------------
        Real progress, not a scripted crawl to 90%. The page is prerendered,
        so every image is already in the markup by the time this hydrates —
-       which means they can be counted, and the hero photograph, by far the
+       which means they can be counted, and the hero render, by far the
        heaviest thing here, is the one the bar is really tracking. Fonts get a
        slot of their own because a headline that reflows after the screen
        lifts undoes the point of having waited.
@@ -121,10 +121,10 @@ export function Preloader() {
     };
   }, [progress]);
 
-  /* Nothing should scroll behind a loading screen — least of all this page,
-     where scrolling drives the hero. Lenis owns the scroll, so it's the thing
-     that has to be told; the `.lenis-stopped` rule already in globals.css
-     handles the overflow. */
+  /* Nothing should scroll behind a loading screen: the page is somewhere
+     else by the time the screen lifts, and the lift reads as a jump. Lenis
+     owns the scroll, so it's the thing that has to be told; the
+     `.lenis-stopped` rule already in globals.css handles the overflow. */
   useEffect(() => {
     if (!lenis) return;
     if (done) lenis.start();

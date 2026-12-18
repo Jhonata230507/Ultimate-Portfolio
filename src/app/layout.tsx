@@ -58,8 +58,8 @@ export default function RootLayout({
       <body className="min-h-full" suppressHydrationWarning>
         <SmoothScroll>
           {/* Inside the scroll provider, because it has to stop Lenis while
-              it's up — the hero is driven by scroll position, so a page that
-              can be scrolled behind a loading screen arrives half-played. */}
+              it's up: a page that can be scrolled behind a loading screen is
+              already somewhere else by the time the screen lifts. */}
           <Preloader />
           <a
             href="#main"

@@ -190,14 +190,15 @@ export function ScreenReel({
           )}
         </div>
 
-        {/* CRT scanlines. A 3px pattern is only a scanline at 1:1 — the hero
-            dive scales this box past 5x, where it would read as fat stripes,
-            so the hero fades it out through `--reel-scanlines` and swaps in an
-            unscaled layer of its own. */}
-        {/* The blend is desktop-only. `mix-blend-mode` forces the compositor
-            to read back what's underneath, which is the last thing it needs
-            to be doing while the whole subtree is mid-zoom on a phone; plain
-            alpha over a near-black screen looks near enough. */}
+        {/* CRT scanlines, at a 3px pitch, which is a scanline at 1:1 and the
+            size this box is actually drawn at. `--reel-scanlines` is the dial
+            for anything that scales it past that; nothing does any more, and
+            the default of 1 is the whole of it.
+
+            The blend is desktop-only. `mix-blend-mode` makes the compositor
+            read back what's underneath, which isn't worth asking of a phone
+            for a texture this size; plain alpha over a near-black screen
+            looks near enough. */}
         <div
           aria-hidden
           style={{ opacity: "calc(0.35 * var(--reel-scanlines, 1))" }}
