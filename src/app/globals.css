@@ -37,51 +37,67 @@
   color-scheme: dark;
   --header-h: 4.5rem;
 
-  /* Aspect ratio of the hero photograph (1536 x 1024). The screen overlay
-     is positioned as a % of a box with this ratio, which is what keeps it
+  /* Aspect ratio of the hero render (2688 x 1512). The screen overlay is
+     positioned as a % of a box with this ratio, which is what keeps it
      welded to the monitor at every viewport size. */
-  --hero-ar: 1.5;
+  --hero-ar: 1.7778;
 
-  /* Bounding box of the monitor's black screen, as a % of the photo.
-     Measured off the source file, not eyeballed. */
-  --screen-x: 36.849%;
-  --screen-y: 30.176%;
-  --screen-w: 26.628%;
-  --screen-h: 29.687%;
+  /* Bounding box of the monitor's glass, as a % of the render. Measured off
+     the source file by fitting a line to each of the screen's four edges and
+     intersecting them — not eyeballed. The quad sits a pixel or two inside
+     the true edge, deliberately: nothing should ever spill onto the bezel. */
+  --screen-x: 51.637%;
+  --screen-y: 34.94%;
+  --screen-w: 8.999%;
+  --screen-h: 16.085%;
 
-  /* The screen isn't a rectangle — the monitor is turned a few degrees, so
-     it photographs as a keystone. These are its four corners as a % of the
-     bounding box above, clockwise from top-left. */
-  --screen-clip: polygon(3.67% 11.51%, 100% 0%, 95.35% 100%, 0% 91.12%);
+  /* The room is an isometric cutaway, so the monitor is not square to the
+     camera — its glass photographs as a parallelogram leaning 20° out of the
+     horizontal. Two numbers describe it, and they have to agree:
 
-  /* Centroid of that keystone, expressed as a % of the whole photograph. This
-     is the point the hero zoom flies into, so it has to be the visual centre
-     of the lit screen rather than the centre of its bounding box. */
-  --screen-cx: 50.1%;
-  --screen-cy: 45.2%;
-  /* Unitless twins of the above, for the arithmetic below. */
-  --screen-cx-n: 0.501;
-  --screen-cy-n: 0.452;
+       --screen-clip   the silhouette, as a % of the bounding box above,
+                       clockwise from top-left. Nothing is drawn outside it.
+       --screen-skew   the same lean as an angle. The reel is laid out flat
+                       and sheared by this, so the picture lies *in the plane
+                       of the glass* instead of being pasted flat across it.
 
-  /* Width of the photo box on the pinned stage.
-     The box hangs off its screen centroid rather than its own centre, so
-     "big enough to cover" isn't just 100% / 100svh: the centroid splits the
-     box unevenly and the *shorter* side of that split is what has to reach
-     the edge of the viewport. So each axis needs 50% divided by the smaller
-     of (centroid, 1 - centroid), and these are that reciprocal, precomputed
-     with a little margin — multiplication only, no division by a variable. */
-  --hero-cover-kx: 2.01; /* 1 / 0.499 */
-  --hero-cover-ky: 2.24; /* 1 / 0.452 */
-  --hero-cover-w: max(
-    calc(50% * var(--hero-cover-kx)),
-    calc(50svh * var(--hero-cover-ky) * var(--hero-ar))
-  );
+     Clipping alone was enough on the old photograph, where the monitor was a
+     couple of degrees off square. At 20° it isn't: an unsheared picture in a
+     sheared outline reads as a sticker on the screen rather than as the
+     screen. */
+  --screen-clip: polygon(0% 0%, 100% 36.39%, 96.486% 100%, 0% 64.433%);
+  --screen-skew: 20.09deg;
+
+  /* Centroid of that parallelogram, as a % of the whole render. This is the
+     point the hero zoom flies into, so it's the visual centre of the glass
+     rather than the centre of its bounding box. */
+  --screen-cx: 56.058%;
+  --screen-cy: 43.016%;
+  /* How far that centroid sits from the middle of the render. The dive slides
+     the frame by exactly this, so the room is centred at rest and the screen
+     is centred on arrival. Both kept positive: the sign lives in the
+     expression that uses them, where it's readable. */
+  --screen-dx: 6.058%; /* centroid is right of centre */
+  --screen-dy-up: 6.984%; /* ...and above it */
+
+  /* Width of the render on the pinned stage. The frame is centred at rest, so
+     covering the viewport is the plain thing it looks like: match the wider of
+     the two axes. On a 16:9 screen this lands within a few percent of the
+     whole room being visible, which is the composition — a diorama with a
+     corner cropped off stops reading as a room in a box. */
+  --hero-cover-w: max(100%, calc(100svh * var(--hero-ar)));
 
   /* Scroll distance the pinned stage spends closing on the monitor, and how
      far it scales in that distance. The scale lives here rather than in TS
-     because it has to change with the breakpoint; hero.tsx reads it back. */
-  --hero-runway: 70svh;
-  --hero-dive-scale: 2.4;
+     because it has to change with the breakpoint; hero.tsx reads it back.
+
+     4.7 is not a taste decision. The monitor is 9% of this render's width —
+     it's a whole room, not a desk — so the dive has much further to travel
+     than it did on the old photograph, and the ceiling is the source file:
+     past about 4.7 the glass is being upscaled harder than the old hero ever
+     was, and the bezel turns to mush exactly when it's filling the screen. */
+  --hero-runway: 95svh;
+  --hero-dive-scale: 4.7;
 
   /* Scroll spent on each handover in the work stack. */
   --work-step: 82svh;
@@ -90,36 +106,18 @@
 /* ------------------------------------------------------------------
    The portrait hero.
 
-   Below the breakpoint the photograph is a different frame — 941x1672
-   rather than 1536x1024 — so every number measured off the desktop file is
-   wrong for it and has to be re-measured. These came off Mobile.png the same
-   way the originals did: fit a line to each of the screen's four edges and
-   intersect them, which survives the lamp gradient across the glass and
-   recovers the keystone at the same time. The quad sits a pixel or two inside
-   the true edge, deliberately — nothing should ever spill onto the bezel.
+   One render serves both breakpoints now — it's a 3D scene rather than two
+   framings of a photograph, so there is no second file whose screen has to be
+   re-measured, and every number above holds as written.
 
-   The zoom is shorter here (1.9x, not 2.4x) because this frame already starts
-   much closer: the monitor is 39% of the photo's width instead of 27%.
+   What does change is the arithmetic around it. `cover` on a tall viewport
+   blows a 16:9 frame up until it is nearly four times as wide as the phone,
+   which hands the dive a monitor that already starts large — so the zoom
+   needed on top of it is a fraction of the desktop's.
 ------------------------------------------------------------------- */
 @media (max-width: 767px) {
   :root {
-    --hero-ar: 0.5628;
-
-    --screen-x: 30.208%;
-    --screen-y: 42.179%;
-    --screen-w: 38.953%;
-    --screen-h: 17.13%;
-    --screen-clip: polygon(6.23% 7.83%, 100% 0%, 94.28% 100%, 0% 89.19%);
-
-    --screen-cx: 49.734%;
-    --screen-cy: 50.616%;
-    --screen-cx-n: 0.4973;
-    --screen-cy-n: 0.5062;
-
-    --hero-cover-kx: 2.02; /* 1 / 0.4973 */
-    --hero-cover-ky: 2.05; /* 1 / 0.4938 */
-
-    --hero-dive-scale: 1.9;
+    --hero-dive-scale: 2.2;
 
     /* Shorter runways on a phone. A viewport height is a much smaller
        absolute distance here, but a thumb covers it in one swipe rather than

@@ -134,7 +134,7 @@ export function Hero() {
      breakpoint — the portrait frame starts closer to the monitor and so needs
      less travel. Sampled on resize only; `getComputedStyle` is far too
      expensive to touch on a scroll frame. */
-  const diveScale = useMotionValue(2.4);
+  const diveScale = useMotionValue(4.7);
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -159,9 +159,9 @@ export function Hero() {
   // Edge vignettes read as dirt on the lens once the camera is moving.
   const scrimOpacity = useTransform(progress, [0, 0.3], [1, 0]);
   const hintOpacity = useTransform(progress, [0, 0.1], [1, 0]);
-  // The scanline pattern is 3px, which is a scanline at 1:1 and a stripe at
-  // 2.4x. Thinning it out as we close in keeps the texture from coarsening.
-  const scanlines = useTransform(progress, [0.2, 1], [1, 0.45]);
+  // The scanline pattern is 3px, which is a scanline at 1:1 and a plank at
+  // 4.7x. Thinning it out as we close in keeps the texture from coarsening.
+  const scanlines = useTransform(progress, [0.2, 1], [1, 0.3]);
 
   /* ------------------------------------------------------------------
      The arrival.
@@ -192,6 +192,26 @@ export function Hero() {
      anticlockwise, which punches it out. At rest the four inner points are
      coincident at the centre, so the hole has no area and the stage is whole.
   ------------------------------------------------------------------- */
+  /* ------------------------------------------------------------------
+     The camera move.
+
+     The frame hangs off `transformOrigin`, which is pinned to the screen's
+     centroid, so the zoom closes on the monitor whatever else is going on.
+     What these two do is slide the frame underneath that zoom: at rest they
+     put the *render's* own centre in the middle of the viewport, which is the
+     composition the room was built for, and by the end they have walked it
+     over to the screen's centroid, which is where the opening keyhole is.
+
+     The two had to be the same point in the old photograph, because the
+     monitor was most of the frame; here it is 9% of a room, and anchoring the
+     rest state to it would hang the diorama six percent off-centre for the
+     whole time anyone is looking at it. Translation is applied before scale in
+     the matrix, so these stay in the frame's own unscaled percentages the
+     whole way — no correction for how far in the zoom has got.
+  ------------------------------------------------------------------- */
+  const frameX = useMotionTemplate`calc(-50% - ${progress} * var(--screen-dx))`;
+  const frameY = useMotionTemplate`calc(-50% + ${progress} * var(--screen-dy-up))`;
+
   const screenAbout = useTransform(progress, [0.45, 0.72], [0, 1]);
   const opening = useTransform(progress, [0.82, 1], [0, 1]);
   // Smoothstep, so the rectangle leaves and arrives without a visible corner
@@ -233,12 +253,11 @@ calc(50% - ${o} * 55vw) calc(50% - ${o} * 55vh))`;
         }
       >
         {/* ------------------------------------------------------------
-            The photo box hangs off the monitor's screen rather than its own
-            centre: it's pushed back by the screen centroid, which leaves that
-            centroid sitting exactly in the middle of the viewport. The zoom is
-            anchored to the same point, so the screen is dead centre at every
-            scale — at rest, mid-travel and at full proximity — with no
-            correction needed along the way.
+            The render, pinned to the stage. The zoom is anchored to the
+            screen's centroid, so the monitor holds still under it at every
+            scale with no correction along the way; where the frame sits
+            behind that anchor is `frameX`/`frameY`'s job, and it moves —
+            the room is centred at rest, the screen by the time it lands.
         ------------------------------------------------------------- */}
         <motion.div
           className="absolute top-1/2 left-1/2"
@@ -246,8 +265,8 @@ calc(50% - ${o} * 55vw) calc(50% - ${o} * 55vh))`;
             {
               width: "var(--hero-cover-w)",
               aspectRatio: "var(--hero-ar)",
-              x: "calc(-1 * var(--screen-cx))",
-              y: "calc(-1 * var(--screen-cy))",
+              x: dive ? frameX : "-50%",
+              y: dive ? frameY : "-50%",
               transformOrigin: "var(--screen-cx) var(--screen-cy)",
               ...(dive
                 ? {
@@ -260,25 +279,26 @@ calc(50% - ${o} * 55vw) calc(50% - ${o} * 55vh))`;
           }
         >
           {/* ------------------------------------------------------------
-              Art direction, so this is a `picture` rather than next/image.
-              The two files are different framings of the same room, not two
-              sizes of one image, and every screen coordinate above is
-              measured per file — loading the wrong one doesn't just look
-              wrong, it puts the zoom's target in the wrong place. `picture`
-              with a media source is the only way to guarantee a phone
-              downloads the portrait frame and nothing else; rendering both
-              and hiding one costs a wasted couple of megabytes.
+              A plain `img` rather than next/image. Every screen coordinate in
+              the stylesheet is a percentage measured off this exact file, so
+              what has to be guaranteed here is that this file is what loads —
+              no srcset, no breakpoint, no second framing whose monitor sits
+              somewhere else. One render serves every viewport; `cover` and
+              the dive do the rest.
+
+              `object-contain` inside a box cut to the render's own ratio is
+              a no-op by construction. It stays as the honest description of
+              what the element is doing, and as insurance: if the ratio and
+              the file ever drift apart, the picture letterboxes instead of
+              silently cropping the monitor out of its measured position.
           ------------------------------------------------------------- */}
-          <picture>
-            <source media="(max-width: 767px)" srcSet="/hero/Mobile.png" />
-            <img
-              src="/hero/setup.png"
-              alt="A desk at night: a Samsung flat panel, a beige AMD Athlon tower, and walls covered in Grand Theft Auto: Vice City, Manchester United, Madness and Club América posters, lit only by a desk lamp."
-              fetchPriority="high"
-              decoding="async"
-              className="absolute inset-0 size-full object-contain"
-            />
-          </picture>
+          <img
+            src="/hero/new-room.jpeg"
+            alt="An isometric cutaway of a bedroom studio at night: someone at a wooden desk with a widescreen monitor, keyboard and speakers, a desk lamp throwing warm light across the wall, a PC tower glowing under the desk, and framed América de Cali, GTA San Andreas, Manchester United and Eminem posters above."
+            fetchPriority="high"
+            decoding="async"
+            className="absolute inset-0 size-full object-contain"
+          />
 
           <ScreenReel clips={reelReady ? clips : []}>
             {dive && (
@@ -302,8 +322,8 @@ calc(50% - ${o} * 55vw) calc(50% - ${o} * 55vh))`;
                     transform: "scale(calc(1 / var(--hero-dive-scale)))",
                     transformOrigin: "top left",
                   }}
-                  /* The portrait frame lands on a screen roughly a third the
-                     area of the desktop one, so the type steps down with the
+                  /* A phone lands on a screen a fraction of the area the
+                     desktop one ends at, so the type steps down with the
                      breakpoint. It can't scale with `vw`: viewport units
                      ignore the counter-scale and would come out the wrong
                      size at the end of the travel. */

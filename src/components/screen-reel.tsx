@@ -109,53 +109,86 @@ export function ScreenReel({
         className="screen-flicker pointer-events-none absolute -inset-[18%] -z-10 rounded-[30%] bg-[radial-gradient(ellipse_at_center,color-mix(in_oklab,var(--color-neon-cyan)_22%,transparent),transparent_70%)] blur-lg md:blur-2xl"
       />
 
-      {/* Clipped to the exact keystone of the photographed screen, so nothing
-          ever spills onto the silver bezel. */}
+      {/* Clipped to the exact outline of the rendered screen, so nothing ever
+          spills onto the bezel. */}
       <div
         className="relative size-full overflow-hidden bg-black"
         style={{ clipPath: "var(--screen-clip)" }}
       >
-        {showReel ? (
-          <video
-            ref={videoRef}
-            key={clip.src}
-            autoPlay
-            muted
-            playsInline
-            loop={clips.length === 1}
-            /* Back to `auto`. It was `metadata` to keep the reel from racing
-               the hero photograph for bandwidth — but the element is only
-               mounted once the hero has settled now, so that job is already
-               done, and `metadata` leaves a mobile browser deciding for itself
-               whether it has enough buffered to start. */
-            preload="auto"
-            onEnded={next}
-            onError={() => setFailed(true)}
-            /* Once the data is there, ask again. The first attempt fires as
-               soon as the element mounts, which can be before the browser has
-               enough buffered to honour it. */
-            onLoadedData={start}
-            /* Deliberately still `pointer-events-none` by inheritance. The
-               stage is a decorative sheet over the whole viewport and must stay
-               click-through; the gesture listener above catches the touch from
-               the document instead, so nothing here needs to be a target. */
-            className="size-full object-cover opacity-90"
-          >
-            {clip.webm && <source src={clip.webm} type="video/webm" />}
-            <source src={clip.src} type="video/mp4" />
-          </video>
-        ) : (
-          <BootScreen />
-        )}
+        {/* ----------------------------------------------------------
+            The plane of the glass.
 
-        {children}
+            The clip above gets the outline right; this gets the picture
+            right. The monitor stands at an angle to an isometric camera, so
+            its screen is a parallelogram leaning `--screen-skew` out of the
+            horizontal — and anything laid out flat inside the clip is a flat
+            rectangle with its corners trimmed off, which reads as a decal
+            stuck on the glass rather than as what the glass is showing.
 
-        {/* Clip label, bottom-left of the screen. */}
-        {showReel && clip.label && (
-          <span className="pointer-events-none absolute bottom-[6%] left-[5%] font-mono text-[clamp(5px,0.55vw,10px)] tracking-[0.2em] text-neon-lime/80 uppercase">
-            {clip.label}
-          </span>
-        )}
+            So the reel is laid out in a box the shape the screen *would* be
+            square to the camera, and sheared onto the real one. Two things
+            fall out of that beyond the obvious. The box is 1.48:1 instead of
+            the bounding box's near-square, so `object-cover` takes a 16:9
+            clip in at the sides instead of halving it. And every point inside
+            it is on the glass, so the reel, the boot screen and the About
+            card can all use their whole box — laid out flat, the only area
+            safe at any x is the 28% band where the leaning top and bottom
+            edges overlap.
+
+            The height and the offset are a hair over what the quad needs
+            (67% / -1.5% against 64.4% / 0%), so the shear can't leave a
+            sliver of bare box at the trailing corner. The clip eats the
+            difference.
+        ----------------------------------------------------------- */}
+        <div
+          className="absolute inset-x-0 top-[-1.5%] h-[67%] origin-top-left"
+          style={{ transform: "skewY(var(--screen-skew))" }}
+        >
+          {showReel ? (
+            <video
+              ref={videoRef}
+              key={clip.src}
+              autoPlay
+              muted
+              playsInline
+              loop={clips.length === 1}
+              /* Back to `auto`. It was `metadata` to keep the reel from
+                 racing the hero render for bandwidth — but the element is only
+                 mounted once the hero has settled now, so that job is already
+                 done, and `metadata` leaves a mobile browser deciding for
+                 itself whether it has enough buffered to start. */
+              preload="auto"
+              onEnded={next}
+              onError={() => setFailed(true)}
+              /* Once the data is there, ask again. The first attempt fires as
+                 soon as the element mounts, which can be before the browser
+                 has enough buffered to honour it. */
+              onLoadedData={start}
+              /* Deliberately still `pointer-events-none` by inheritance. The
+                 stage is a decorative sheet over the whole viewport and must
+                 stay click-through; the gesture listener above catches the
+                 touch from the document instead, so nothing here needs to be a
+                 target. */
+              className="size-full object-cover opacity-90"
+            >
+              {clip.webm && <source src={clip.webm} type="video/webm" />}
+              <source src={clip.src} type="video/mp4" />
+            </video>
+          ) : (
+            <BootScreen />
+          )}
+
+          {children}
+
+          {/* Clip label, bottom-left of the screen. Inside the plane with
+              everything else: a flat label would be clipped clean off down
+              here, where the glass has already leaned away. */}
+          {showReel && clip.label && (
+            <span className="pointer-events-none absolute bottom-[7%] left-[4%] font-mono text-[clamp(5px,0.55vw,10px)] tracking-[0.2em] text-neon-lime/80 uppercase">
+              {clip.label}
+            </span>
+          )}
+        </div>
 
         {/* CRT scanlines. A 3px pattern is only a scanline at 1:1 — the hero
             dive scales this box past 5x, where it would read as fat stripes,
