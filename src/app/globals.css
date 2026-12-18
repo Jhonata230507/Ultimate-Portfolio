@@ -284,36 +284,71 @@ html.lenis body {
 /* ------------------------------------------------------------------
    The floor.
 
-   The render is a cutout now: no backdrop, no shadow, nothing underneath. It
+   The render is a cutout: no backdrop, no shadow, nothing underneath. It
    reads as a model held up in the dark, which is a different thing from a
    room standing somewhere — the eye wants to know what it's on.
 
-   It can't be told with a shadow. A shadow is an absence of light and the
-   page is already `--color-ink-900`; there is nothing here to take away. So
-   the floor is put in as light, and the shadow is what the room's own
-   silhouette blocks of it — which is why this sits under the render rather
-   than over it, and why its box is wider than the plinth and centred on the
-   foot. What escapes past the sides *is* the shadow's edge.
+   It can't be told with a shadow alone. A shadow is an absence of light and
+   the page is already `--color-ink-900`; there's nothing here to take away.
+   So the floor goes in as light, under the render, and the shadow is what the
+   room's own silhouette blocks of it.
 
-   Three layers, measured off the render this one was cut from, where the
-   floor it stood on ran rgb(30 34 44) at the far edge to rgb(60 54 48) in
-   the middle. So: a cool ambient the width of the pool, a warm core offset
-   to the right where the desk lamp is, and a dark heart under the foot
-   itself, which is the one place a shadow has something lit to bite into.
+   What matters more than either is that both lie *on the floor*. The room is
+   an isometric cutaway, so its ground plane is not the screen: it runs at
+   `--ground-lean` to the horizontal, the same projection that leans the
+   monitor's glass, and its two axes are the directions the plinth's edges
+   already travel in. A soft ellipse under the room ignores all of that and
+   reads as a smudge behind it rather than as a floor beneath it.
+
+   `--ground-plane` is that projection as a matrix: it takes a rectangle and
+   lays it flat, mapping the box's own x and y onto the two floor axes, so
+   every edge of what's drawn here runs parallel to an edge of the plinth.
+   The pool is longer on one axis than the other because the desk lamp is
+   inside the room to the right, and what's left of the floor's light falls
+   away from it, down and to the left.
 ------------------------------------------------------------------- */
-.hero-ground {
-  background:
-    radial-gradient(
-      26% 44% at 50% 46%,
-      rgb(0 0 0 / 0.55),
-      transparent 72%
-    ),
-    radial-gradient(
-      40% 62% at 63% 48%,
-      rgb(255 226 183 / 0.22),
-      transparent 72%
-    ),
-    radial-gradient(closest-side, rgb(150 175 225 / 0.13), transparent 100%);
+:root {
+  --ground-lean: 20.85deg;
+  /* cos 20.85° = 0.9347, sin 20.85° = 0.3556. Columns are the floor's two
+     axes: x runs down-right, y runs down-left. Lengths survive it — the
+     widths below are the real on-screen reach along each axis. */
+  --ground-plane: matrix(0.9347, 0.3556, -0.9347, 0.3556, 0, 0);
+}
+
+.hero-floor,
+.hero-contact {
+  position: absolute;
+  transform: translate(-50%, -50%) var(--ground-plane);
+}
+
+/* The pool. Centred past the plinth's foot and run out along the far axis,
+   so what shows beyond the room is floor rather than halo. Warm at the end
+   nearest the lamp, cool at the other. */
+.hero-floor {
+  left: 43.5%;
+  top: 84%;
+  width: 38%;
+  aspect-ratio: 38 / 66;
+  background: linear-gradient(
+    to right,
+    rgb(150 175 225 / 0.05),
+    rgb(198 196 205 / 0.13) 55%,
+    rgb(255 226 183 / 0.22)
+  );
+  filter: blur(5cqw);
+}
+
+/* The contact shadow: the one place a shadow has something lit to bite into,
+   which is why it's drawn over the pool and not under it. Tight to the
+   plinth, and barely blurred — this is the edge that tells you the room is
+   resting on the floor rather than floating over it. */
+.hero-contact {
+  left: 48.5%;
+  top: 80.5%;
+  width: 28%;
+  aspect-ratio: 28 / 34;
+  background: rgb(0 0 0 / 0.6);
+  filter: blur(2cqw);
 }
 
 /* ------------------------------------------------------------------

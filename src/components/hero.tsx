@@ -72,7 +72,17 @@ export function Hero() {
   return (
     <section
       id="hero"
-      className="relative flex w-full items-center justify-center overflow-hidden"
+      /* No `overflow-hidden`. The floor's light runs past the foot of the
+         frame by design, and clipping it draws a horizontal line across the
+         one thing that is supposed to have no edges. The frame overhangs
+         sideways on a phone, which `overflow-x: clip` on the body already
+         takes care of without a scrollbar.
+
+         `z-10` for the same reason from the other direction: About is opaque
+         and comes after, so without it the section below cuts the same line
+         the section's own overflow would have. What spills lands in About's
+         top padding, where there is nothing to sit under it. */
+      className="relative z-10 flex w-full items-center justify-center"
       style={{ height: "var(--hero-h)" }}
     >
       {/* ------------------------------------------------------------
@@ -91,14 +101,17 @@ export function Hero() {
           width: "var(--hero-frame-w)",
           aspectRatio: "var(--hero-ar)",
           transform: "translateY(var(--hero-drop))",
+          /* So the floor's blur can be stated in `cqw` and scale with the
+             room instead of with the viewport — on a phone the frame is
+             nearly twice the viewport's width, and the two part company. */
+          containerType: "inline-size",
         }}
       >
-        {/* The floor the room stands on, drawn under the render so the room's
-            own silhouette is what blocks it. See `.hero-ground`. */}
-        <div
-          aria-hidden
-          className="hero-ground pointer-events-none absolute top-[85%] left-[18%] h-[16%] w-[64%]"
-        />
+        {/* The floor the room stands on and the shadow it casts there, both
+            drawn under the render so the room's own silhouette is what blocks
+            them. See `.hero-floor`. */}
+        <div aria-hidden className="hero-floor pointer-events-none" />
+        <div aria-hidden className="hero-contact pointer-events-none" />
 
         {/* ------------------------------------------------------------
             A plain `img` rather than next/image. Every screen coordinate in
