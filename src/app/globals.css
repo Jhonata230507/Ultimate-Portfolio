@@ -100,21 +100,26 @@
      reaches for the wider axis, and is how the lid came off.
 
      Two corrections on top of the plain fit, both for the same reason —
-     what has to fit is the *room*, and the room is not the render. It is
-     86% of the render's height, floated in its own margin of empty black, so
-     fitting the file wastes a seventh of the viewport on nothing and the
-     room comes out a size smaller than it had to be. `--hero-room-k` hands
-     that back. And it sits a touch high in the frame, which with the header
-     over the top of it is the wrong direction to be off, so `--hero-drop`
-     seats it in the band below the header instead of in the viewport. The
-     drop is undone over the course of the dive: the screen, not the room,
-     is what has to be centred by the end. */
-  --hero-room-k: 1.163; /* 1 / 0.86, the render's height the room occupies */
-  --hero-drop: calc(var(--header-h) / 2);
+     what has to fit is the *subject*, and the subject is not the file. It
+     runs from the ceiling's apex at 6.3% down to the bottom edge, because
+     the lit ground the room stands on is as much the picture as the room is;
+     what's spare is the band of empty black above the apex, and
+     `--hero-room-k` is it. Fitting the file instead spends that band on
+     nothing and hands back a smaller room.
+
+     The subject therefore sits low in the file, and the header sits over the
+     top of the viewport, so centring one on the other is wrong twice in the
+     same direction. `--hero-drop` is both corrections at once: it lands the
+     apex a comfortable distance under the header with the ground flush to
+     the bottom of the screen. A percentage, so it scales with the frame it's
+     moving — and spent over the course of the dive, because by the end it is
+     the screen, not the room, that has to be centred. */
+  --hero-room-k: 1.067; /* 1 / 0.937, apex to bottom edge */
+  --hero-drop: 3.6%;
   --hero-cover-w: min(
     100%,
     calc(
-      (100svh - var(--header-h) - 4rem) * var(--hero-ar) * var(--hero-room-k)
+      (100svh - var(--header-h) - 2.5rem) * var(--hero-ar) * var(--hero-room-k)
     )
   );
 
@@ -329,35 +334,48 @@ html.lenis body {
 }
 
 /* ------------------------------------------------------------------
-   The hero render's own edges.
+   Putting the room's light back on the ground.
 
-   The frame is fitted to the viewport now, so on anything wider than 16:9 it
-   has bars beside it and the render's border meets the page's black directly.
-   They are close but not equal — the corners sit a few values up on
-   `--color-ink-900` and the floor edge a good deal more than that — and a
-   near-match is worse than no match, because the eye finds the straight line
-   it draws and the room turns back into a picture of a room.
+   The render is not lit on the page's black. It carries its own backdrop: a
+   ramp from roughly `--color-ink-900` at the top to three or four times that
+   at the floor, plus a pool of light the room stands in. On a fitted frame
+   all of it is on screen, and the part of it that runs up the *sides* of the
+   room has nothing to be — in the file it reads as the far wall of a studio
+   falling away, but cut out and laid on a black page it reads as a haze
+   hanging in the air beside the room, with the shadow apparently floating
+   well above the floor it belongs to.
 
-   So the border is dissolved rather than matched: opaque page black at each
-   edge, gone by the time it reaches anything drawn. The stops clear the room
-   on every side (it occupies 24–73% across and 6–92% down), and the whole
-   layer rides inside the frame, so by the time the dive is close enough to
-   care it is several viewports off-screen.
+   Two gradients, stacked, which between them hold the subject's own bounding
+   box and black out everything around it — `over` compositing means opaque
+   wherever either one is, so two axis-aligned ramps enclose a box exactly
+   the way one radial gradient can't.
+
+   The stops are measured, not guessed. The room's silhouette spans 25.9% to
+   73.9% across and starts 6.3% down, so the sides close to black by 17% and
+   83% and are clear of it before they reach anything drawn. What that leaves
+   alive is the band along the bottom — the wedges either side of the plinth,
+   where the ground actually is — fading out over the last tenth as it
+   recedes. The haze goes; the floor stays; the shadow is back under the room.
+
+   The layer rides inside the frame, so once the dive is close enough to care
+   it's several viewports off-screen.
 ------------------------------------------------------------------- */
 .hero-frame-fade {
   background:
     linear-gradient(
       to right,
       var(--color-ink-900) 0%,
-      transparent 8%,
-      transparent 92%,
+      var(--color-ink-900) 17%,
+      transparent 25.5%,
+      transparent 74.5%,
+      var(--color-ink-900) 83%,
       var(--color-ink-900) 100%
     ),
     linear-gradient(
       to bottom,
       var(--color-ink-900) 0%,
-      transparent 5%,
-      transparent 94%,
+      transparent 4%,
+      transparent 90%,
       var(--color-ink-900) 100%
     );
 }
