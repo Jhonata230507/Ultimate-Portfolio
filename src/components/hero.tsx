@@ -134,33 +134,67 @@ export function Hero() {
      breakpoint — the portrait frame starts closer to the monitor and so needs
      less travel. Sampled on resize only; `getComputedStyle` is far too
      expensive to touch on a scroll frame. */
-  const diveScale = useMotionValue(4.7);
+  const diveScale = useMotionValue(4.9);
+  /* The monitor's lean, in degrees, read back the same way and for the same
+     reason — it's one number, the stylesheet owns it, and both the reel and
+     the move that undoes it have to be working from the same copy. */
+  const lean = useMotionValue(20.09);
 
   useEffect(() => {
     const el = sectionRef.current;
     if (!el || !dive) return;
 
-    const readScale = () => {
-      const v = parseFloat(
-        getComputedStyle(el).getPropertyValue("--hero-dive-scale"),
-      );
-      if (v > 1) diveScale.set(v);
+    const read = () => {
+      const style = getComputedStyle(el);
+      const s = parseFloat(style.getPropertyValue("--hero-dive-scale"));
+      if (s > 1) diveScale.set(s);
+      const l = parseFloat(style.getPropertyValue("--screen-lean"));
+      if (Number.isFinite(l)) lean.set(l);
     };
 
-    readScale();
-    window.addEventListener("resize", readScale);
-    return () => window.removeEventListener("resize", readScale);
-  }, [dive, diveScale]);
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, [dive, diveScale, lean]);
 
   const scale = useTransform<number, number>(
     [progress, diveScale],
     ([p, s]) => 1 + p * (s - 1),
   );
+
+  /* ------------------------------------------------------------------
+     Coming round to the front of the screen.
+
+     The room is an isometric cutaway, so the monitor is turned away from the
+     camera and its glass leans `--screen-lean` out of the horizontal. Flying
+     straight at it lands on a reel you are still reading at an angle, which
+     is not what anyone wants to watch.
+
+     So the frame shears by the negative of that lean on the way in, and by
+     the end the monitor is square to the camera. The whole frame, not the
+     glass: shearing the reel alone would straighten the picture inside a
+     bezel that is still turned, which looks like a bug rather than a move.
+     Doing it to the picture as a whole takes the bezel, the wall behind it
+     and the reel's own `skewY` along, and the reel — laid out flat and
+     sheared *into* the glass — comes out flat again, exactly as the lean it
+     was given cancels.
+
+     It starts after the push-in has, and finishes before About surfaces on
+     the screen at .45–.72. By then the frame is wide enough that the rest of
+     the room has left the viewport, so what the shear is visibly doing is
+     turning a monitor rather than racking a room over. Smoothstepped, so the
+     turn has no corner in it at either end.
+  ------------------------------------------------------------------- */
+  const squareOn = useTransform(progress, [0.2, 0.75], [0, 1], { clamp: true });
+  const skewY = useTransform<number, number>(
+    [squareOn, lean],
+    ([t, l]) => -l * t * t * (3 - 2 * t),
+  );
   // Edge vignettes read as dirt on the lens once the camera is moving.
   const scrimOpacity = useTransform(progress, [0, 0.3], [1, 0]);
   const hintOpacity = useTransform(progress, [0, 0.1], [1, 0]);
   // The scanline pattern is 3px, which is a scanline at 1:1 and a plank at
-  // 4.7x. Thinning it out as we close in keeps the texture from coarsening.
+  // 4.9x. Thinning it out as we close in keeps the texture from coarsening.
   const scanlines = useTransform(progress, [0.2, 1], [1, 0.3]);
 
   /* ------------------------------------------------------------------
@@ -208,9 +242,18 @@ export function Hero() {
      whole time anyone is looking at it. Translation is applied before scale in
      the matrix, so these stay in the frame's own unscaled percentages the
      whole way — no correction for how far in the zoom has got.
+
+     `--hero-drop` is the third term and the odd one out: it's the only part
+     of this that isn't about the render at all. The room is centred on the
+     viewport without it, and the viewport has a header across the top of it,
+     so the room is centred on a space that is shorter than the one it was
+     measured against. The drop seats it in the space that's actually free.
+     It's spent on the way in, because by the end there is no room on screen
+     to seat — only the screen, which has to finish dead centre.
   ------------------------------------------------------------------- */
+  const closing = useTransform(progress, (p: number) => 1 - p);
   const frameX = useMotionTemplate`calc(-50% - ${progress} * var(--screen-dx))`;
-  const frameY = useMotionTemplate`calc(-50% + ${progress} * var(--screen-dy-up))`;
+  const frameY = useMotionTemplate`calc(-50% + ${progress} * var(--screen-dy-up) + ${closing} * var(--hero-drop))`;
 
   const screenAbout = useTransform(progress, [0.45, 0.72], [0, 1]);
   const opening = useTransform(progress, [0.82, 1], [0, 1]);
@@ -266,11 +309,19 @@ calc(50% - ${o} * 55vw) calc(50% - ${o} * 55vh))`;
               width: "var(--hero-cover-w)",
               aspectRatio: "var(--hero-ar)",
               x: dive ? frameX : "-50%",
-              y: dive ? frameY : "-50%",
+              /* The reduced-motion frame never dives, so it keeps the
+                 drop for good — it's the rest state, permanently. */
+              y: dive ? frameY : "calc(-50% + var(--hero-drop))",
               transformOrigin: "var(--screen-cx) var(--screen-cy)",
               ...(dive
                 ? {
                     scale,
+                    /* Uniform scale commutes with a shear, so these two don't
+                       care which order the matrix puts them in — and both are
+                       about the same origin, the screen's centroid, which is
+                       therefore the one point on the frame that neither of
+                       them moves. */
+                    skewY,
                     "--reel-scanlines": scanlines,
                     willChange: "transform",
                   }
@@ -298,6 +349,14 @@ calc(50% - ${o} * 55vw) calc(50% - ${o} * 55vh))`;
             fetchPriority="high"
             decoding="async"
             className="absolute inset-0 size-full object-contain"
+          />
+
+          {/* Dissolves the render's own border into the page, so the bars
+              beside a fitted frame don't show their edge. See
+              `.hero-frame-fade`. */}
+          <div
+            aria-hidden
+            className="hero-frame-fade pointer-events-none absolute inset-0"
           />
 
           <ScreenReel clips={reelReady ? clips : []}>

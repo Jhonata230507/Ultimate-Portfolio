@@ -120,7 +120,7 @@ export function ScreenReel({
 
             The clip above gets the outline right; this gets the picture
             right. The monitor stands at an angle to an isometric camera, so
-            its screen is a parallelogram leaning `--screen-skew` out of the
+            its screen is a parallelogram leaning `--screen-lean` out of the
             horizontal — and anything laid out flat inside the clip is a flat
             rectangle with its corners trimmed off, which reads as a decal
             stuck on the glass rather than as what the glass is showing.
@@ -142,7 +142,7 @@ export function ScreenReel({
         ----------------------------------------------------------- */}
         <div
           className="absolute inset-x-0 top-[-1.5%] h-[67%] origin-top-left"
-          style={{ transform: "skewY(var(--screen-skew))" }}
+          style={{ transform: "skewY(var(--screen-lean))" }}
         >
           {showReel ? (
             <video

@@ -57,16 +57,22 @@
 
        --screen-clip   the silhouette, as a % of the bounding box above,
                        clockwise from top-left. Nothing is drawn outside it.
-       --screen-skew   the same lean as an angle. The reel is laid out flat
+       --screen-lean   the same lean as an angle. The reel is laid out flat
                        and sheared by this, so the picture lies *in the plane
                        of the glass* instead of being pasted flat across it.
 
      Clipping alone was enough on the old photograph, where the monitor was a
      couple of degrees off square. At 20° it isn't: an unsheared picture in a
      sheared outline reads as a sticker on the screen rather than as the
-     screen. */
+     screen.
+
+     The angle is also what the dive undoes. Shearing the whole frame by the
+     negative of it swings the room until the monitor is square to the camera
+     — bezel, glass and reel together, because they are all the same picture
+     — which is the only way the reel ends up face-on without the frame
+     around it giving the lie away. */
   --screen-clip: polygon(0% 0%, 100% 36.39%, 96.486% 100%, 0% 64.433%);
-  --screen-skew: 20.09deg;
+  --screen-lean: 20.09deg;
 
   /* Centroid of that parallelogram, as a % of the whole render. This is the
      point the hero zoom flies into, so it's the visual centre of the glass
@@ -80,24 +86,50 @@
   --screen-dx: 6.058%; /* centroid is right of centre */
   --screen-dy-up: 6.984%; /* ...and above it */
 
-  /* Width of the render on the pinned stage. The frame is centred at rest, so
-     covering the viewport is the plain thing it looks like: match the wider of
-     the two axes. On a 16:9 screen this lands within a few percent of the
-     whole room being visible, which is the composition — a diorama with a
-     corner cropped off stops reading as a room in a box. */
-  --hero-cover-w: max(100%, calc(100svh * var(--hero-ar)));
+  /* Width of the render on the pinned stage.
+
+     Fitted, not filled. A diorama is a room in a box and the box has a lid —
+     crop the ceiling off and it stops reading as either. So the frame is
+     sized to the viewport's *height* and gives back whatever width that
+     leaves. On anything wider than 16:9 that means bars down the sides, which
+     is what `.hero-frame-fade` is for: the render's own edges are a few
+     values off the page's black rather than equal to it, so they're faded out
+     rather than left to draw a seam.
+
+     `min()` and not `max()`, which is the whole difference: the latter
+     reaches for the wider axis, and is how the lid came off.
+
+     Two corrections on top of the plain fit, both for the same reason —
+     what has to fit is the *room*, and the room is not the render. It is
+     86% of the render's height, floated in its own margin of empty black, so
+     fitting the file wastes a seventh of the viewport on nothing and the
+     room comes out a size smaller than it had to be. `--hero-room-k` hands
+     that back. And it sits a touch high in the frame, which with the header
+     over the top of it is the wrong direction to be off, so `--hero-drop`
+     seats it in the band below the header instead of in the viewport. The
+     drop is undone over the course of the dive: the screen, not the room,
+     is what has to be centred by the end. */
+  --hero-room-k: 1.163; /* 1 / 0.86, the render's height the room occupies */
+  --hero-drop: calc(var(--header-h) / 2);
+  --hero-cover-w: min(
+    100%,
+    calc(
+      (100svh - var(--header-h) - 4rem) * var(--hero-ar) * var(--hero-room-k)
+    )
+  );
 
   /* Scroll distance the pinned stage spends closing on the monitor, and how
      far it scales in that distance. The scale lives here rather than in TS
      because it has to change with the breakpoint; hero.tsx reads it back.
 
-     4.7 is not a taste decision. The monitor is 9% of this render's width —
+     4.9 is not a taste decision. The monitor is 9% of this render's width —
      it's a whole room, not a desk — so the dive has much further to travel
-     than it did on the old photograph, and the ceiling is the source file:
-     past about 4.7 the glass is being upscaled harder than the old hero ever
-     was, and the bezel turns to mush exactly when it's filling the screen. */
+     than it did on the old photograph, and further again now the frame starts
+     fitted rather than filled. The ceiling is the source file: past about 4.9
+     the glass is upscaled harder than the old hero ever was, and the bezel
+     turns to mush exactly when it's filling the screen. */
   --hero-runway: 95svh;
-  --hero-dive-scale: 4.7;
+  --hero-dive-scale: 4.9;
 
   /* Scroll spent on each handover in the work stack. */
   --work-step: 82svh;
@@ -117,6 +149,15 @@
 ------------------------------------------------------------------- */
 @media (max-width: 767px) {
   :root {
+    /* Filled, not fitted. Fitting a 16:9 frame to a phone's height leaves a
+       letterbox with a thumbnail of a room in it; filling its width crops to
+       the desk, the monitor and the person at it, which is the only part of
+       the room worth seeing at this size anyway. */
+    --hero-cover-w: max(100%, calc(100svh * var(--hero-ar)));
+    /* Nothing to seat: a filled frame runs off every edge, so the header is
+       over the render wherever the room is put. */
+    --hero-drop: 0px;
+
     --hero-dive-scale: 2.2;
 
     /* Shorter runways on a phone. A viewport height is a much smaller
@@ -285,6 +326,40 @@ html.lenis body {
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--color-haze-500);
+}
+
+/* ------------------------------------------------------------------
+   The hero render's own edges.
+
+   The frame is fitted to the viewport now, so on anything wider than 16:9 it
+   has bars beside it and the render's border meets the page's black directly.
+   They are close but not equal — the corners sit a few values up on
+   `--color-ink-900` and the floor edge a good deal more than that — and a
+   near-match is worse than no match, because the eye finds the straight line
+   it draws and the room turns back into a picture of a room.
+
+   So the border is dissolved rather than matched: opaque page black at each
+   edge, gone by the time it reaches anything drawn. The stops clear the room
+   on every side (it occupies 24–73% across and 6–92% down), and the whole
+   layer rides inside the frame, so by the time the dive is close enough to
+   care it is several viewports off-screen.
+------------------------------------------------------------------- */
+.hero-frame-fade {
+  background:
+    linear-gradient(
+      to right,
+      var(--color-ink-900) 0%,
+      transparent 8%,
+      transparent 92%,
+      var(--color-ink-900) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      var(--color-ink-900) 0%,
+      transparent 5%,
+      transparent 94%,
+      var(--color-ink-900) 100%
+    );
 }
 
 /* ------------------------------------------------------------------
