@@ -1,3 +1,4 @@
+import { HandoffLift } from "@/components/handoff";
 import { Reveal } from "@/components/reveal";
 import { ACCENT, GUTTER, type Accent } from "@/lib/layout";
 import { site } from "@/lib/site";
@@ -86,7 +87,11 @@ export function AboutSection() {
           server. Wrapping is what buys that — variants would have meant
           marking this whole file `"use client"` for the sake of an entrance.
       ---------------------------------------------------------------- */}
-      <div className="flex min-h-[calc(100svh-12rem)] flex-col justify-center gap-12 sm:gap-14">
+      {/* `HandoffLift` rather than a plain div: this block is the near half
+          of the parallax out of the hero, and it travels a little further
+          than the page does on the way in. It's a client wrapper for the same
+          reason `Reveal` is — the section itself stays on the server. */}
+      <HandoffLift className="flex min-h-[calc(100svh-12rem)] flex-col justify-center gap-12 sm:gap-14">
         <Reveal>
           <header>
             <p className="eyebrow mb-6">01 — About</p>
@@ -168,7 +173,7 @@ export function AboutSection() {
             Design <span className="text-haze-500">→</span> Prototype <span className="text-haze-500">→</span> Production
           </p>
         </Reveal>
-      </div>
+      </HandoffLift>
     </section>
   );
 }
