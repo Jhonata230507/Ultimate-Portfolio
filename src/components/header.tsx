@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
 import { useLenis } from "lenis/react";
 
+import { GUTTER } from "@/lib/layout";
 import { navItems, site } from "@/lib/site";
 import { useActiveSection } from "@/hooks/use-active-section";
 
@@ -55,7 +56,18 @@ export function Header() {
         initial={{ y: -80, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
-        className="fixed inset-x-0 top-0 z-50 px-4 pt-3 sm:px-6 sm:pt-4"
+        /* `GUTTER` rather than side padding of its own. The bar used to carry
+           its own `max-w-6xl` and its own gutter, which made it the same *cap*
+           as the page's column but not the same *column*: the page's measure
+           has 32px of padding inside that cap, so the bar's edge overhung
+           About's first character by exactly that much. Near-misses like this
+           one are the hardest kind to see and the easiest kind to feel.
+
+           Sharing the constant means the bar's left and right edges are the
+           column, at every breakpoint, and stay the column if the measure is
+           ever changed. The vertical padding stays here — that is the bar's
+           own business, and nothing below has an opinion about it. */
+        className={`fixed inset-x-0 top-0 z-50 pt-3 sm:pt-4 ${GUTTER}`}
       >
         <nav
           aria-label="Main"
@@ -73,7 +85,10 @@ export function Header() {
              the hidden ones, the middle collapses to nothing, and the two
              `1fr` columns put the wordmark and the trigger at opposite ends,
              which is exactly what `justify-between` was doing before. */
-          className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-4 rounded-2xl px-4 py-3 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:px-5 data-[scrolled=true]:glass data-[scrolled=true]:py-2.5"
+          /* No `mx-auto max-w-6xl` any more: the header above is the column
+             now, and this fills it. Two elements both trying to be the measure
+             is how they drifted apart in the first place. */
+          className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4 rounded-2xl px-4 py-3 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:px-5 data-[scrolled=true]:glass data-[scrolled=true]:py-2.5"
         >
           {/* Wordmark */}
           <button

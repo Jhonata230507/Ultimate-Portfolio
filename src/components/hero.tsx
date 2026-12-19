@@ -226,21 +226,37 @@ export function Hero() {
         </div>
       </motion.div>
 
-      {/* Two elements for one hint, because the two fades are unrelated and a
+      {/* ------------------------------------------------------------
+          The hint, in the strip under the room.
+
+          Centring the room leaves equal air above and below it — about 90px
+          at either end on a desktop — and the lower band is the only part of
+          this section with nothing in it. That's where a scroll cue belongs,
+          and it's what the band is for now.
+
+          Stacked rather than in a row. Tucked into the bottom-right corner a
+          horizontal [label][rule] read as a margin note; dead centre at the
+          foot of the picture it has to read as an instruction, and the thing
+          it is pointing at is down. The rule is the arrow, so the rule goes
+          under the word — which also puts the travel of `scroll-hint`, which
+          was always vertical, in line with the way you're being asked to go.
+
+          Two elements for one hint, because the two fades are unrelated and a
           `style` motion value and an `animate` target cannot both own
           `opacity`. Outer: the entrance, once, on a delay. Inner: the scroll,
-          every frame. Nested, they multiply, which is what you want — it can't
-          fade in after you've already scrolled past the point of needing it. */}
+          every frame. Nested, they multiply, which is what you want — it
+          can't fade in after you've already scrolled past needing it.
+      ------------------------------------------------------------- */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.2, duration: 0.8 }}
         aria-hidden
-        className="pointer-events-none absolute right-6 bottom-8 sm:right-8"
+        className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center sm:bottom-8"
       >
         <motion.div
           style={{ opacity: hintOpacity }}
-          className="flex items-center gap-3"
+          className="flex flex-col items-center gap-2.5"
         >
           <span className="font-mono text-[0.625rem] tracking-[0.2em] text-haze-500 uppercase">
             Scroll

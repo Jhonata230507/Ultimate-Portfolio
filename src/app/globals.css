@@ -87,14 +87,23 @@
      *the room* 92% of the viewport instead, and lets the frame overflow both
      sides — there's nothing out there to see, the file is transparent.
 
-     `--hero-drop` then nudges it down: the room sits low in the frame and the
-     header sits over the top of the viewport, which is the same error twice
-     in the same direction. A percentage, so it scales with the frame.
+     `--hero-drop` then centres it, and it is a *negative* number — which
+     looks wrong and isn't. What `items-center` centres is the file, and the
+     room is not centred in its own file: the apex is 6.22% down and the foot
+     95.97%, so the room's middle is at 51.09%, a hair low. Centring the file
+     therefore leaves the room 1.09% of the frame below the middle of the
+     screen, and the correction is to lift it by exactly that.
+
+     It was +2.6% before, to push the room clear of the header. That was
+     solving a problem the frame doesn't have — the top 6.22% of the frame is
+     empty, which is 50px of clearance on a desktop before the room's apex is
+     anywhere near the bar — and it cost a visible 3.7% of the frame in
+     off-centredness. A percentage either way, so it tracks the frame.
   ---------------------------------------------------------------- */
   --hero-h: 100svh;
   --hero-room-k: 1.042; /* 1 / 0.96, apex to foot plus a little air */
   --hero-room-wk: 1.9025; /* 0.92 / 0.484, the room as 92% of the viewport */
-  --hero-drop: 2.6%;
+  --hero-drop: -1.09%; /* 50% - 51.09%, the room's own centre, measured */
   --hero-frame-w: min(
     calc(100% * var(--hero-room-wk)),
     calc(
