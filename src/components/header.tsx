@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useScroll,
+} from "motion/react";
 import { useLenis } from "lenis/react";
 
 import { ContactCopy } from "@/components/contact-copy";
@@ -146,7 +151,11 @@ export function Header() {
                     {isActive && (
                       <motion.span
                         layoutId="nav-pill"
-                        transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 380,
+                          damping: 32,
+                        }}
                         className="absolute inset-0 -z-10 rounded-full border border-neon-cyan/25 bg-neon-cyan/10 shadow-[0_0_22px_-8px_var(--color-neon-cyan)]"
                       />
                     )}
@@ -237,44 +246,89 @@ export function Header() {
               onClick={() => setMenuOpen(false)}
             />
 
-            <motion.ul
-              initial="hidden"
-              animate="visible"
-              exit="hidden"
-              variants={{
-                visible: { transition: { staggerChildren: 0.06, delayChildren: 0.08 } },
-                hidden: { transition: { staggerChildren: 0.03, staggerDirection: -1 } },
-              }}
-              className="relative flex h-full flex-col justify-center gap-2 px-8"
-            >
-              {navItems.map((item) => (
-                <motion.li
-                  key={item.id}
-                  variants={{
-                    hidden: { opacity: 0, y: 24 },
-                    visible: { opacity: 1, y: 0 },
-                  }}
-                  transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => goTo(item.id)}
-                    className="flex w-full items-baseline gap-4 border-b border-white/8 py-5 text-left"
+            {/* ----------------------------------------------------------
+                The drawer's contents: the links, and under them the same
+                three contacts the bar carries above `md`.
+
+                They were only ever hidden on a phone because there is no
+                room for them in a 40px-tall bar next to a menu button — not
+                because a phone is the wrong place for them. It is the right
+                place: tapping a number on a phone is how someone actually
+                reaches you. The drawer is where the room is.
+
+                A wrapper around the list rather than more children inside
+                it: an `ul` may only contain `li`, and the contacts are not
+                navigation. The backdrop's click-to-close is a sibling of
+                this box and untouched by it.
+            ----------------------------------------------------------- */}
+            <div className="relative flex h-full flex-col justify-center gap-10 px-8">
+              <motion.ul
+                initial="hidden"
+                animate="visible"
+                exit="hidden"
+                variants={{
+                  visible: {
+                    transition: { staggerChildren: 0.06, delayChildren: 0.08 },
+                  },
+                  hidden: {
+                    transition: { staggerChildren: 0.03, staggerDirection: -1 },
+                  },
+                }}
+                className="flex flex-col gap-2"
+              >
+                {navItems.map((item) => (
+                  <motion.li
+                    key={item.id}
+                    variants={{
+                      hidden: { opacity: 0, y: 24 },
+                      visible: { opacity: 1, y: 0 },
+                    }}
+                    transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
                   >
-                    <span className="font-mono text-xs text-haze-500">{item.index}</span>
-                    <span
-                      className={
-                        active === item.id
-                          ? "text-neon text-3xl"
-                          : "text-3xl text-haze-100"
-                      }
+                    <button
+                      type="button"
+                      onClick={() => goTo(item.id)}
+                      className="flex w-full items-baseline gap-4 border-b border-white/8 py-5 text-left"
                     >
-                      {item.label}
-                    </span>
-                  </button>
-                </motion.li>
-              ))}
-            </motion.ul>
+                      <span className="font-mono text-xs text-haze-500">
+                        {item.index}
+                      </span>
+                      <span
+                        className={
+                          active === item.id
+                            ? "text-neon text-3xl"
+                            : "text-3xl text-haze-100"
+                        }
+                      >
+                        {item.label}
+                      </span>
+                    </button>
+                  </motion.li>
+                ))}
+              </motion.ul>
+
+              {/* Last in, after the links have landed — they are the reason
+                the drawer was opened, and this is the offer underneath
+                them. `pill` rather than `icon`: there is no hover on a
+                phone, so a bare circle would be an unlabelled button that
+                silently takes over your clipboard. */}
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 16 }}
+                transition={{
+                  duration: 0.5,
+                  delay: 0.3,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+              >
+                <p className="eyebrow mb-4">Tap to copy</p>
+                <ContactCopy
+                  variant="pill"
+                  className="flex flex-wrap gap-2.5"
+                />
+              </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

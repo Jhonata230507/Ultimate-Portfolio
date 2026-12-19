@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { SocialIcon } from "@/components/social-icon";
+import { SocialIcon, brand } from "@/components/social-icon";
 import { site, socials } from "@/lib/site";
 
 /* ------------------------------------------------------------------
@@ -99,9 +99,44 @@ const marks: Record<"mail" | "phone" | "check", string[]> = {
   ],
 };
 
+/* ------------------------------------------------------------------
+   Colour.
+
+   Not invented here: the footer already answers this question, and two
+   different schemes for the same three contacts on one page is the kind of
+   thing you feel before you can name it. Email is cyan and phone is lime
+   there, and the socials take `brand`, which carries LinkedIn's own #0a66c2
+   — a value that comment block already records as clearing 3:1 against
+   `ink-900`, the ratio an icon has to meet to be carrying meaning rather
+   than decorating.
+
+   Written out per contact rather than assembled from a hue, because Tailwind
+   only generates what it can read in the source: a class built at runtime
+   produces no CSS at all.
+------------------------------------------------------------------- */
+const TONE: Record<string, string> = {
+  email:
+    "text-neon-cyan border-neon-cyan/30 hover:border-neon-cyan/60 hover:bg-neon-cyan/12",
+  phone:
+    "text-neon-lime border-neon-lime/30 hover:border-neon-lime/60 hover:bg-neon-lime/12",
+  linkedin: brand.linkedin,
+};
+
+/* The confirmed state, and it has to override the tone rather than sit beside
+   it — phone is already lime, so a lime tick on a lime button would be no
+   change at all. The fill is what reads, at every tone. */
+const DONE =
+  "border-neon-lime bg-neon-lime/18 text-neon-lime hover:border-neon-lime hover:bg-neon-lime/18";
+
 function Mark({ name }: { name: "mail" | "phone" | "check" }) {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden focusable="false" className="size-4">
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden
+      focusable="false"
+      className="size-4"
+    >
       {marks[name].map((d) => (
         <path key={d} d={d} />
       ))}
@@ -121,7 +156,22 @@ function Mark({ name }: { name: "mail" | "phone" | "check" }) {
  * itself is what someone actually wants, and the footer still carries real
  * `mailto:` and `tel:` links for anyone who'd rather launch something.
  */
-export function ContactCopy({ className = "" }: { className?: string }) {
+export function ContactCopy({
+  className = "",
+  variant = "icon",
+}: {
+  className?: string;
+  /**
+   * `icon`: bare circular buttons for the bar, where space is the constraint
+   * and a `title` can carry the value.
+   *
+   * `pill`: icon and label, for the mobile drawer. A touch device has no
+   * hover and therefore no tooltip, so an unlabelled circle there is a button
+   * that does something unsignposted to your clipboard. The label is not
+   * decoration — it is the only thing saying what the button is.
+   */
+  variant?: "icon" | "pill";
+}) {
   const linkedin = socials.find((s) => s.icon === "linkedin")?.href;
 
   const contacts: Contact[] = [
@@ -175,7 +225,17 @@ export function ContactCopy({ className = "" }: { className?: string }) {
   return (
     <div className={`relative items-center gap-1 ${className}`}>
       {contacts.map((contact) => {
-        const done = result?.id === contact.id && result.ok;
+        const state = result?.id === contact.id ? result : null;
+        const done = state?.ok === true;
+
+        const glyph = done ? (
+          <Mark name="check" />
+        ) : contact.mark === "linkedin" ? (
+          <SocialIcon icon="linkedin" className="size-4 shrink-0" />
+        ) : (
+          <Mark name={contact.mark} />
+        );
+
         return (
           <button
             key={contact.id}
@@ -183,30 +243,33 @@ export function ContactCopy({ className = "" }: { className?: string }) {
             onClick={() => void run(contact)}
             /* The value in the native tooltip, so it can be read without
                being copied — and so anyone can see what they're about to
-               get. */
+               get. Pointer devices only, which is the other half of why the
+               pill variant spells the label out. */
             title={contact.value}
             aria-label={`Copy ${contact.label}: ${contact.value}`}
-            className={`flex size-9 items-center justify-center rounded-full border transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon-cyan ${
-              done
-                ? "border-neon-lime/60 bg-neon-lime/12 text-neon-lime"
-                : "border-white/10 text-haze-300 hover:border-white/30 hover:bg-white/8 hover:text-haze-100"
-            }`}
+            className={`flex items-center justify-center rounded-full border transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${
+              variant === "pill" ? "gap-2.5 px-4 py-2.5 text-sm" : "size-9"
+            } ${done ? DONE : TONE[contact.id]}`}
           >
-            {done ? (
-              <Mark name="check" />
-            ) : contact.mark === "linkedin" ? (
-              <SocialIcon icon="linkedin" className="size-4" />
-            ) : (
-              <Mark name={contact.mark} />
+            {glyph}
+            {variant === "pill" && (
+              <span className="whitespace-nowrap">
+                {done ? "Copied" : state ? "Couldn't copy" : contact.label}
+              </span>
             )}
           </button>
         );
       })}
 
       {/* Absolutely placed, so the bar's height can't change under the
-          confirmation — the nav would jump every time anyone copied. */}
+          confirmation — the nav would jump every time anyone copied.
+
+          Only in the bar. A pill says "Copied" on its own face, which is
+          where someone who has just tapped it is already looking, and a
+          second floating confirmation over a drawer would be two answers to
+          one question. */}
       <AnimatePresence>
-        {result && (
+        {variant === "icon" && result && (
           <motion.span
             key={result.id + String(result.ok)}
             initial={{ opacity: 0, y: -4 }}
@@ -220,7 +283,9 @@ export function ContactCopy({ className = "" }: { className?: string }) {
                 : "bg-neon-amber/12 text-neon-amber ring-1 ring-neon-amber/30"
             }`}
           >
-            {result.ok ? `${result.label} copied` : `${result.label} is in the footer`}
+            {result.ok
+              ? `${result.label} copied`
+              : `${result.label} is in the footer`}
           </motion.span>
         )}
       </AnimatePresence>
