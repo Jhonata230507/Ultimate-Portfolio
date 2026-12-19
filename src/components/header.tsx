@@ -85,10 +85,31 @@ export function Header() {
              the hidden ones, the middle collapses to nothing, and the two
              `1fr` columns put the wordmark and the trigger at opposite ends,
              which is exactly what `justify-between` was doing before. */
-          /* No `mx-auto max-w-6xl` any more: the header above is the column
-             now, and this fills it. Two elements both trying to be the measure
-             is how they drifted apart in the first place. */
-          className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4 rounded-2xl px-4 py-3 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:px-5 data-[scrolled=true]:glass data-[scrolled=true]:py-2.5"
+          /* ----------------------------------------------------------
+             No `mx-auto max-w-6xl`: the header above is the column now, and
+             two elements both trying to be the measure is how they drifted
+             apart in the first place.
+
+             The negative margin is the rest of it, and it is the part that
+             was missing. Putting this box *on* the column lines up something
+             nobody can see — at the top of the page the bar has no background
+             at all, `glass` only arrives on scroll, so the only things on
+             screen up here are the wordmark and the menu button. Those sit
+             inside this padding, which left them inset from the column by
+             16px and reading as a near-miss against the headings below.
+
+             So the box is pushed out by exactly its own padding and the
+             padding brings the content back: `-mx-4 px-4` nets to zero at the
+             content edge. The wordmark starts where "01 — About" starts, and
+             when the glass does appear on scroll it sits 16px proud of the
+             column on each side, framing it rather than tracing it.
+
+             `w-full` had to go with it — width 100% *plus* negative margins
+             overhangs on the right by the whole 32px. Auto is the width that
+             means "the parent, widened by my margins", which is the one
+             wanted here.
+          ----------------------------------------------------------- */
+          className="-mx-4 grid grid-cols-[1fr_auto_1fr] items-center gap-4 rounded-2xl px-4 py-3 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:-mx-5 sm:px-5 data-[scrolled=true]:glass data-[scrolled=true]:py-2.5"
         >
           {/* Wordmark */}
           <button
