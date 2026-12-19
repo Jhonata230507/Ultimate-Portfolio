@@ -267,7 +267,9 @@ export function Hero() {
         animate={{ opacity: 1 }}
         transition={{ delay: 1.2, duration: 0.8 }}
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center sm:bottom-8"
+        /* Hidden on a short viewport — see the `max-height` block in
+           globals.css. There is no band under the room to stand it in. */
+        className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center sm:bottom-8 [@media(max-height:520px)]:hidden"
       >
         <motion.div
           style={{ opacity: hintOpacity }}

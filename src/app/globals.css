@@ -104,10 +104,17 @@
   --hero-room-k: 1.042; /* 1 / 0.96, apex to foot plus a little air */
   --hero-room-wk: 1.9025; /* 0.92 / 0.484, the room as 92% of the viewport */
   --hero-drop: -1.09%; /* 50% - 51.09%, the room's own centre, measured */
+
+  /* Breathing room kept clear above and below the room, on top of the header.
+     Generous is right nearly everywhere and ruinous on a landscape phone,
+     where the whole viewport is ~320px: the header already claims 72 of it,
+     and another 64 of air leaves the room 22% of the screen's width. See the
+     short-viewport override below. */
+  --hero-air: 4rem;
   --hero-frame-w: min(
     calc(100% * var(--hero-room-wk)),
     calc(
-      (var(--hero-h) - var(--header-h) - 4rem) * var(--hero-ar) *
+      (var(--hero-h) - var(--header-h) - var(--hero-air)) * var(--hero-ar) *
         var(--hero-room-k)
     )
   );
@@ -118,17 +125,53 @@
 
 @media (max-width: 767px) {
   :root {
-    /* A 16:9 room can't fill a portrait viewport, and a full-height section
-       with a band of room across the middle reads as a mistake rather than as
-       composition. So the section is cut to roughly what the room and its
-       floor actually occupy, and the page starts moving sooner. */
-    --hero-h: 72svh;
+    /* This used to be `72svh`, cutting the section down to roughly what the
+       room occupies so a portrait viewport wasn't mostly empty. It was the
+       wrong trade, and it cost three things at once.
+
+       About showed. A 72svh hero leaves a quarter of the screen for whatever
+       comes next, so the top of the next section sat in the first view —
+       which is the one thing a hero is for.
+
+       The scroll cue was stranded. It is positioned against this section, so
+       it landed three quarters of the way down the screen with the page
+       continuing underneath it, pointing at something already visible.
+
+       And the room got *smaller*. `--hero-frame-w` takes whichever of its two
+       constraints bites first, and shortening the section makes the height
+       branch bite: measured off a phone, the room came out at 76% of the
+       viewport's width instead of the 92% `--hero-room-wk` is there to give
+       it. The fix for the emptiness was making the subject smaller, which is
+       the opposite of the fix.
+
+       Full height restores all three. The width branch wins again, so the
+       room is 92% of the screen, and the air it leaves above and below is
+       even — which is what the cue at the foot is now standing in. */
 
     /* Shorter runway on a phone. A viewport height is a much smaller absolute
        distance here, but a thumb covers it in one swipe rather than the
        several turns of a wheel it takes on a desktop — so the same figure in
        `svh` reads as far more scrolling than it does on a laptop. */
     --work-step: 54svh;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Short viewports — a phone held sideways, mostly.
+
+   Height, not width: a landscape phone is wide, so none of the width
+   breakpoints catch it, and it is the one shape where the room's two
+   constraints are both tight at once. 320px of viewport with 72 of header and
+   64 of air leaves 184 to build a 16:9 frame in, and the room lands at 22% of
+   the screen. Taking the air back to half a rem roughly doubles it.
+
+   The cue goes with it. There is no band under the room to stand it in at
+   this height — it would be lying across the floor — and on a sideways phone
+   the gesture it is asking for is the one thing nobody needs explained.
+------------------------------------------------------------------- */
+@media (max-height: 520px) {
+  :root {
+    --hero-air: 0.5rem;
   }
 }
 
