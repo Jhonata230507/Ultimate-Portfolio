@@ -167,14 +167,32 @@ export function Header() {
             })}
           </ul>
 
-          {/* Mobile trigger */}
+          {/* ------------------------------------------------------------
+              Mobile trigger.
+
+              `col-start-3` is load-bearing, and the lack of it is why this
+              was sitting in the middle of the bar. The nav is three columns
+              and three children, so the trigger landed in the third by
+              counting — but the middle child is the desktop list, which is
+              `hidden` below `md`, and a `display: none` child is not a grid
+              item at all. It doesn't occupy its column; it leaves the grid
+              entirely. So on a phone the trigger was the *second* item, and
+              auto-placement put it in the `auto` column in the middle, with
+              a whole empty `1fr` to its right and `justify-self-end` dutifully
+              pinning it to the right-hand edge of a column that was only as
+              wide as the button.
+
+              Naming the column instead of counting to it is the fix, and it
+              is also the honest description: this belongs at the end of the
+              bar whatever else happens to be rendered.
+          ------------------------------------------------------------- */}
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="relative flex size-10 items-center justify-center justify-self-end rounded-full border border-white/10 text-haze-100 transition-colors duration-300 hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon-cyan md:hidden"
+            className="relative col-start-3 flex size-10 items-center justify-center justify-self-end rounded-full border border-white/10 text-haze-100 transition-colors duration-300 hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon-cyan md:hidden"
           >
             <span className="sr-only">Menu</span>
             <span

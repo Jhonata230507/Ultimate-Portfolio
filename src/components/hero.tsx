@@ -139,17 +139,32 @@ export function Hero() {
     <section
       id="hero"
       ref={sectionRef}
-      /* No `overflow-hidden`. The floor's light runs past the foot of the
-         frame by design, and clipping it draws a horizontal line across the
-         one thing that is supposed to have no edges. The frame overhangs
-         sideways on a phone, which `overflow-x: clip` on the body already
-         takes care of without a scrollbar.
+      /* `overflow-x-clip`, and emphatically not `overflow-hidden`. The two
+         axes want opposite things here. Sideways the frame is enormous — it
+         is 1.9x the viewport on a phone so that the *room* inside it can be
+         92% of one, and it hangs 121px to 347px off each edge depending on
+         the device — and all of that has to go, because a page you can drag
+         sideways reads as broken however pretty the thing dragging it is.
+         Downwards the floor's light runs past the foot of the frame on
+         purpose, and clipping that draws a hard horizontal line across the
+         one thing in the picture that is supposed to have no edges.
 
-         `z-10` for the same reason from the other direction: About is opaque
-         and comes after, so without it the section below cuts the same line
-         the section's own overflow would have. What spills lands in About's
-         top padding, where there is nothing to sit under it. */
-      className="relative z-10 flex w-full items-center justify-center"
+         `clip` is what makes having both legal: `visible` is only forced up
+         to `auto` when it is paired with `scroll`, `auto` or `hidden`, and
+         `clip` is on none of those lists. So this clips sideways and spills
+         down, and no scroll container is created on either axis.
+
+         It belongs here rather than on `body`, where it also still sits.
+         Body's only reaches the viewport by propagation, and propagation
+         from body happens only while the root's own overflow is `visible` —
+         which Lenis takes away whenever it stops the page. Clipping the
+         element that actually overhangs doesn't depend on any of that.
+
+         `z-10` is unrelated and still needed: About is opaque and comes
+         after, so without it the section below cuts the same line the
+         section's own overflow would have. What spills lands in About's top
+         padding, where there is nothing to sit under it. */
+      className="relative z-10 flex w-full items-center justify-center overflow-x-clip"
       style={{ height: "var(--hero-h)" }}
     >
       {/* ------------------------------------------------------------
