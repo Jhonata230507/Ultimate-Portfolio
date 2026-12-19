@@ -2,6 +2,7 @@
 
 import {
   motion,
+  useInView,
   useMotionValue,
   useReducedMotion,
   useSpring,
@@ -37,6 +38,23 @@ const RAIL =
    — the rail is reporting on where you are, and where you are is the middle of
    the screen, not the top of it. */
 const LEAD = 0.62;
+
+/* The same line, written the way an IntersectionObserver wants it: a root box
+   cropped to the top `LEAD` of the viewport, so a marker counts as reached
+   once it crosses into it.
+
+   It has to be `1 - LEAD` and there is no way to compute it here — motion
+   types this as a template literal, so it must be written out. If LEAD moves,
+   move this with it.
+
+   Deliberately a half-viewport rather than a thin band around the line. A band
+   is only intersected while something is inside it, and an
+   IntersectionObserver samples at frame boundaries: a flick on a phone can
+   carry a 32px marker clean across a 28px band between two frames, and the
+   observer would report "outside" on both sides and never fire. A box with
+   one open end can't be jumped — whatever the speed, the marker ends up
+   either inside it or not. */
+const REACH_MARGIN = "0px 0px -38% 0px";
 
 /* ------------------------------------------------------------------
    When the card exists.
@@ -80,15 +98,21 @@ export function ProcessSection() {
   const cardRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
 
-  /* How much of the road is behind you. Spring-smoothed because scroll arrives
-     in jumps and a rail that steps down the page in chunks looks like a
-     progress bar for a download rather than a line being drawn. */
+  /* ------------------------------------------------------------------
+     How much of the road is behind you.
+
+     Read straight, with no spring on it. There was one, for "scroll arrives
+     in jumps" — but it doesn't: the value underneath is recomputed from the
+     element's own rect once per frame, so it is already as smooth as the
+     scroll position is. All the spring added was latency, and at stiffness
+     140 with damping 28 that was about 0.29s of it.
+
+     On a desktop wheel you could just about get away with that. A flick on a
+     phone covers a viewport and a half in roughly the same time, so the fill
+     spent the whole gesture somewhere the page no longer was — which is
+     exactly what it looked like.
+  ------------------------------------------------------------------- */
   const travelled = useTravelProgress(roadRef, { lead: LEAD });
-  const smooth = useSpring(travelled, {
-    stiffness: 140,
-    damping: 28,
-    restDelta: 0.001,
-  });
 
   /* Clipped, not scaled. `scaleY` on a gradient squashes the whole ramp into
      however much is showing, so at 10% you would see the entire cyan-to-lime
@@ -96,7 +120,7 @@ export function ProcessSection() {
      is and uncovers it downwards, which is what a road being travelled looks
      like. */
   const clip = useTransform(
-    smooth,
+    travelled,
     (v) => `inset(0 0 ${((1 - v) * 100).toFixed(2)}% 0)`,
   );
 
@@ -261,14 +285,27 @@ function Stop({
 }) {
   const reduceMotion = useReducedMotion();
 
-  /* `useRevealed` rather than a figure derived from the step's index. The rows
-     are not the same height — the bodies run from one line to three — so
-     "stop 4 of 6 is two thirds down the rail" is wrong by a growing margin as
-     the copy changes. Observing each row answers the question that is actually
-     being asked, and it keeps answering it correctly if someone rewrites a
-     paragraph. It also resets going back up the page, like every other reveal
-     on the site. */
-  const [ref, reached] = useRevealed<HTMLLIElement>();
+  /* ------------------------------------------------------------------
+     Two observers, because there are two different questions and they had
+     been sharing one answer.
+
+     `revealed` is "has this row arrived" — the ordinary site-wide test, a
+     fifth of the row showing, which puts the words on screen as they come up
+     from the bottom. Right for text.
+
+     `reached` is "has the road got here yet", and it was wrong. It used the
+     same test, so a marker lit as its row appeared at the foot of the screen
+     while the fill was still 250px of scroll away from it — the line and the
+     lights disagreed by most of a viewport, and the taller the rows the worse
+     it read. Mobile rows carry their bodies, so mobile rows are the tall ones.
+
+     Now it watches the *marker*, against the same line the fill is measured
+     to. They cannot disagree: both are answering "is this dot above
+     `LEAD`".
+  ------------------------------------------------------------------- */
+  const [ref, revealed] = useRevealed<HTMLLIElement>();
+  const markerRef = useRef<HTMLSpanElement>(null);
+  const reached = useInView(markerRef, { margin: REACH_MARGIN });
 
   return (
     <li
@@ -290,18 +327,27 @@ function Stop({
           is painted after the track and would otherwise sit on top.
 
           Two states, and they stack rather than compete. `reached` is where
-          the page is and fades in over the best part of a second; `active` is
-          what the pointer is on and snaps, because a hover that eases in
-          feels broken. Pointing at a stop you have not scrolled to yet still
+          the road has got to; `active` is what the pointer is on and snaps,
+          because a hover that eases in feels broken.
+
+          `reached` was a 700ms fade, which put the same lag back in CSS that
+          the spring had just been taken out for: the dot is keyed to the
+          exact line the fill is measured to, so a slow fade has it lighting
+          most of a second after the line arrives. 300ms is soft enough to
+          read as lighting rather than switching, and short enough to be the
+          same event. Pointing at a stop you have not scrolled to yet still
           lights it, which is correct — you are looking at it.
       ------------------------------------------------------------- */}
-      <span className="relative z-10 flex size-8 items-center justify-center rounded-full border border-white/12 bg-ink-900 font-mono text-[0.625rem] text-haze-500 transition-colors duration-700 group-data-[reached=true]:border-neon-cyan/50 group-data-[reached=true]:text-neon-cyan group-data-[active=true]:border-neon-cyan group-data-[active=true]:bg-neon-cyan/10 group-data-[active=true]:text-neon-cyan group-data-[active=true]:duration-150 sm:size-11 sm:text-xs">
+      <span
+        ref={markerRef}
+        className="relative z-10 flex size-8 items-center justify-center rounded-full border border-white/12 bg-ink-900 font-mono text-[0.625rem] text-haze-500 transition-colors duration-300 group-data-[reached=true]:border-neon-cyan/50 group-data-[reached=true]:text-neon-cyan group-data-[active=true]:border-neon-cyan group-data-[active=true]:bg-neon-cyan/10 group-data-[active=true]:text-neon-cyan group-data-[active=true]:duration-150 sm:size-11 sm:text-xs"
+      >
         {step.index}
       </span>
 
       <motion.div
         initial={reduceMotion ? undefined : "hidden"}
-        animate={reduceMotion ? undefined : reached ? "shown" : "hidden"}
+        animate={reduceMotion ? undefined : revealed ? "shown" : "hidden"}
         variants={reduceMotion ? undefined : words}
         className="min-w-0"
       >
