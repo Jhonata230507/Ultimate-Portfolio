@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
 import { useLenis } from "lenis/react";
 
+import { ContactCopy } from "@/components/contact-copy";
 import { GUTTER } from "@/lib/layout";
 import { navItems, site } from "@/lib/site";
 import { useActiveSection } from "@/hooks/use-active-section";
@@ -166,6 +167,13 @@ export function Header() {
               );
             })}
           </ul>
+
+          {/* The right-hand column, which until now has been empty on
+              purpose — an equal `1fr` holding the nav centred against the
+              wordmark. It still does that; it just has something in it above
+              `md`, where there is room for three more targets beside three
+              nav links. Below that the trigger has the column to itself. */}
+          <ContactCopy className="col-start-3 hidden justify-self-end md:flex" />
 
           {/* ------------------------------------------------------------
               Mobile trigger.
