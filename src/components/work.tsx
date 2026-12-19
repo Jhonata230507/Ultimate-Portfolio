@@ -27,7 +27,28 @@ const tints = {
 
 export function WorkSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const canPin = useMediaQuery("(prefers-reduced-motion: no-preference)");
+
+  /* ------------------------------------------------------------------
+     Whether the pinned stack is viable at all.
+
+     Two conditions, and the second is about height rather than taste. The
+     pin spends a whole viewport on one card: a heading, a title block, and
+     whatever is left becomes the cover. On a phone held sideways there is
+     nothing left — 320px of viewport against ~300 of chrome, padding,
+     heading and title — and `flex-1` with `min-h-0` does exactly what it is
+     told and collapses the cover to nothing. A scroll-jacked section that
+     shows no covers is worse than a plain list of them.
+
+     `min-height`, not a width breakpoint: a landscape phone is wide, and no
+     width query tells it apart from a small laptop. 560px is the shortest
+     viewport that still leaves the cover a useful share of itself.
+
+     Both default to false before hydration, which is the right way round —
+     the fallback is the plain list, and the plain list is the content.
+  ------------------------------------------------------------------- */
+  const allowsMotion = useMediaQuery("(prefers-reduced-motion: no-preference)");
+  const tallEnough = useMediaQuery("(min-height: 560px)");
+  const canPin = allowsMotion && tallEnough;
 
   const progress = useTravelProgress(sectionRef, {
     pinned: true,
@@ -49,8 +70,9 @@ export function WorkSection() {
   });
 
   if (!canPin) {
-    /* No pin: every project laid out in sequence, which is the whole content
-       without the choreography. */
+    /* No pin — reduced motion, or a viewport too short for it to mean
+       anything. Every project laid out in sequence, which is the whole
+       content without the choreography. */
     return (
       <section id="work" className={`${GUTTER} py-24 sm:py-28`}>
         <Reveal>
@@ -80,8 +102,24 @@ export function WorkSection() {
       style={{ height: `calc(100svh + ${steps} * var(--work-step))` }}
     >
       <div className="sticky top-0 h-[100svh] overflow-hidden">
+        {/* ------------------------------------------------------------
+            Padding is deliberately lopsided, where it used to be `py-24`.
+
+            The top is load-bearing: this panel is stuck to the top of the
+            viewport and the bar floats over it, so the eyebrow needs ~76px
+            of clearance before it is underneath the wordmark. 96px gives it
+            that with 20 to spare.
+
+            The bottom was paying the same price for nothing. There is no bar
+            down there and nothing below this panel — it is a full screen of
+            its own — so the 96px was dead space, and on a phone the two ends
+            together were spending 30% of a 637px viewport on padding while
+            the cover, which is the only thing anyone came here to look at,
+            took what was left. The cover is `flex-1`, so every pixel taken
+            off the bottom goes straight into it.
+        ------------------------------------------------------------- */}
         <div
-          className={`${GUTTER} flex h-full flex-col gap-8 py-24 sm:gap-10 sm:py-28`}
+          className={`${GUTTER} flex h-full flex-col gap-8 pt-24 pb-10 sm:gap-10 sm:pt-28 sm:pb-14`}
         >
           <Reveal>
             <Header />
@@ -258,7 +296,13 @@ function Card({
         className={
           cursor
             ? "relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/10"
-            : "relative aspect-[16/10] overflow-hidden rounded-2xl border border-white/10"
+            : /* Taller on a phone. 16:10 is a landscape ratio and a phone is
+                 not a landscape screen: at 327px wide it left a 204px band
+                 that read as a strip rather than as a cover. The pinned
+                 version has no fixed ratio — it takes whatever the viewport
+                 leaves — so this is the one place a number has to be chosen,
+                 and it should not be the same number at both ends. */
+              "relative aspect-[4/3] overflow-hidden rounded-2xl border border-white/10 sm:aspect-[16/10]"
         }
       >
         <motion.div
