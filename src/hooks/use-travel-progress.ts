@@ -11,6 +11,17 @@ type Options = {
    */
   pinned?: boolean;
   enabled?: boolean;
+  /**
+   * Where on the screen the element is measured against, as a fraction of the
+   * viewport's height. 0 is the top, which is the default and the original
+   * behaviour: progress starts the moment the element's top edge leaves.
+   *
+   * Anything above 0 moves the line down the screen, which is what a progress
+   * indicator wants — a rail that only begins to fill once its first stop has
+   * already scrolled off the top is reporting on something you can no longer
+   * see.
+   */
+  lead?: number;
 };
 
 /**
@@ -25,7 +36,7 @@ type Options = {
  */
 export function useTravelProgress(
   ref: RefObject<HTMLElement | null>,
-  { pinned = false, enabled = true }: Options = {},
+  { pinned = false, enabled = true, lead = 0 }: Options = {},
 ): MotionValue<number> {
   const progress = useMotionValue(0);
 
@@ -41,8 +52,10 @@ export function useTravelProgress(
       frame = 0;
       const { top, height } = el.getBoundingClientRect();
       const distance = pinned ? height - window.innerHeight : height;
+      /* `lead` of 0 leaves this as `-top / distance`, unchanged. */
+      const passed = window.innerHeight * lead - top;
       progress.set(
-        distance > 0 ? Math.min(1, Math.max(0, -top / distance)) : 0,
+        distance > 0 ? Math.min(1, Math.max(0, passed / distance)) : 0,
       );
     };
 
@@ -59,7 +72,7 @@ export function useTravelProgress(
       window.removeEventListener("resize", onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [ref, enabled, pinned, progress]);
+  }, [ref, enabled, pinned, lead, progress]);
 
   return progress;
 }
